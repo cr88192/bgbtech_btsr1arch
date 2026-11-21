@@ -1,4 +1,5 @@
 bootload.sys=../tk_qsrc/tk_clib/tkshell_x3rv.sys 
+tkshdll.dll=../tk_qsrc/tk_clib/tkshdll_x3rv.dll 
 autoexec.pf=../tk_qsrc/tk_clib/tkautoexec.pf 
 tksimple.bas=../tk_qsrc/tk_clib/tksimple.bas 
 tkusrimg.wd4=../tk_qsrc/tk_clib/tkusrimg.wd4 

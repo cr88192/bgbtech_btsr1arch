@@ -1026,6 +1026,12 @@ ccxl_status BGBCC_CCXL_EmitConv(BGBCC_TransState *ctx,
 		BGBCC_CCXL_MarkTypeVarConv(ctx, dtype);
 	}
 
+	if(	BGBCC_CCXL_TypeFunctionP(ctx, dtype) &&
+		!BGBCC_CCXL_TypeArrayOrPointerP(ctx, dtype))
+	{
+		i=-1;
+	}
+
 //	if((dtype.val==408) && (stype.val==0))
 //		{ BGBCC_DBGBREAK }
 	

@@ -2694,6 +2694,16 @@ int BJX2_DecodeOpcode_DecF0(BJX2_Context *ctx,
 				op->fmid=BJX2_FMID_REGREG;
 				op->Run=BJX2_Op_FLDCF_GRegReg;
 				op->fl|=BJX2_OPFL_NOWEX;
+				
+				if(isjimm)
+				{
+					if(imm6>=0)
+					{
+						op->imm=imm6;
+						op->fmid=BJX2_FMID_IMMREG;
+						op->Run=BJX2_Op_FLDCF_ImmGReg;
+					}
+				}
 				break;
 			case 0x1:	/* F0e1_1Dnm */
 				op->nmid=BJX2_NMID_FLDCFH;

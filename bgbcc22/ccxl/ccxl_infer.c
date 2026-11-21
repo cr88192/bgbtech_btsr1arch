@@ -376,7 +376,8 @@ int BGBCC_CCXL_InferExpr(BGBCC_TransState *ctx,
 		return(1);
 	}
 
-	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast, "cast"))
+	if(	BCCX_TagIsCstP(l, &bgbcc_rcst_cast, "cast") ||
+		BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
 	{
 		t=BCCX_FindTagCst(l, &bgbcc_rcst_type, "type");
 		s0=BGBCC_CCXL_VarTypeString(ctx, t);
@@ -847,6 +848,11 @@ int BGBCC_CCXL_InferExprCleanI(BGBCC_TransState *ctx, BCCX_Node *l)
 		t=BCCX_FetchCst(l, &bgbcc_rcst_value, "value");
 		i0=BGBCC_CCXL_InferExprCleanI(ctx, t);
 		return(i0);
+	}
+
+	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
+	{
+		return(1);
 	}
 
 	if(BCCX_TagIsCstP(l, &bgbcc_rcst_funcall, "funcall"))

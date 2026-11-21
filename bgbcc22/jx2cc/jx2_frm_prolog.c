@@ -1630,9 +1630,15 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 						BGBCC_JX2CC_PSREG_TS0, BGBCC_SH_REG_GBR);
 				}else
 				{
-					BGBCC_JX2_EmitLoadRegLabelVarRel24(sctx,
+//					BGBCC_JX2_EmitLoadRegLabelVarRel24(sctx,
+//						BGBCC_SH_NMID_MOVQ,
+//						BGBCC_JX2CC_PSREG_ALTLR, j);
+
+					BGBCC_JX2_EmitRelocTy(sctx, j, BGBCC_SH_RLC_TBR12_BJX);
+					BGBCC_JX2_EmitOpLdRegDispReg(sctx,
 						BGBCC_SH_NMID_MOVQ,
-						BGBCC_JX2CC_PSREG_ALTLR, j);
+						BGBCC_JX2CC_PSREG_TS0, 0, BGBCC_JX2CC_PSREG_TS0);
+
 					BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
 						BGBCC_JX2CC_PSREG_ALTLR, BGBCC_SH_REG_GBR);
 				}

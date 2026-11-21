@@ -983,9 +983,10 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 	BGBCC_CCXL_VirtOp *op;
 	ccxl_register *args;
 	ccxl_register treg;
+	ccxl_type ttype;
 	char *s0, *s1;
 	int n, lvl, oldmult;
-	int i, j;
+	int i, j, k;
 
 	if(!obj->ext)
 		return(1);
@@ -1016,6 +1017,11 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 //	if(!strcmp(obj->name, "vfw_begin_decompress"))
 //		j=-1;
 
+	if(!strcmp(bgbcc_strtab_i(obj->name_ix), "R_ScreenShot_f"))
+		j=-1;
+	if(!strcmp(bgbcc_strtab_i(obj->name_ix), "R_Register"))
+		j=-1;
+
 	lvl=0;
 	for(i=0; i<obj->ext->n_vop; i++)
 	{
@@ -1035,7 +1041,15 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 			ctx->trace_mult=lvl;
 		}
 
-		if(op->opn==CCXL_VOP_CALL)
+		if(op->opn==CCXL_VOP_PREDCMP)
+		{
+			j=-1;
+		}
+
+//		if(op->opn==CCXL_VOP_CALL)
+		if((op->opn==CCXL_VOP_CALL) ||
+			(op->opn==CCXL_VOP_OBJCALL) ||
+			(op->opn==CCXL_VOP_CALL_INTRIN) )
 		{
 			BGBCC_CCXL_GlobalMarkReachable_VReg(ctx, op->dst, 1);
 			BGBCC_CCXL_GlobalMarkReachable_VReg(ctx, op->srca, 0);
@@ -1048,6 +1062,20 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 			for(j=0; j<n; j++)
 			{
 				treg=args[j];
+				
+				if(BGBCC_CCXL_IsRegGlobalP(ctx, treg))
+				{
+					ttype=BGBCC_CCXL_GetRegType(ctx, treg);
+					if(BGBCC_CCXL_TypeFunctionP(ctx, ttype))
+					{
+//						k=-1;
+						s1=BGBCC_CCXL_GetVRegGlobalName(ctx, treg);
+
+						if(s1 && !strcmp(s1, "R_ScreenShot_f"))
+							k=-1;
+					}
+				}
+				
 				BGBCC_CCXL_GlobalMarkReachable_VReg(ctx, treg, 1);
 			}
 		}else
@@ -1075,7 +1103,8 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 
 		if(	(op->opn==CCXL_VOP_COMPARE)	||
 			(op->opn==CCXL_VOP_JCMP) ||
-			(op->opn==CCXL_VOP_JCMP_ZERO))
+			(op->opn==CCXL_VOP_JCMP_ZERO) ||
+			(op->opn==CCXL_VOP_PREDCMP))
 		{
 			BGBCC_CCXL_GlobalMarkReachable_CompareOp(ctx, obj, op);
 		}

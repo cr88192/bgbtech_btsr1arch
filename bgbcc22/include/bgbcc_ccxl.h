@@ -859,6 +859,7 @@ bccx_cxstate bgbcc_rcst_break;
 bccx_cxstate bgbcc_rcst_case;
 bccx_cxstate bgbcc_rcst_case_default;
 bccx_cxstate bgbcc_rcst_cast;
+bccx_cxstate bgbcc_rcst_cast_null;
 bccx_cxstate bgbcc_rcst_catch;
 bccx_cxstate bgbcc_rcst_charstring;
 bccx_cxstate bgbcc_rcst_class;

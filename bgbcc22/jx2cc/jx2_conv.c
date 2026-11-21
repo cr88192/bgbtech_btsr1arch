@@ -2142,6 +2142,20 @@ int BGBCC_JX2C_EmitConvVRegVReg(
 		}
 	}
 
+	if(BGBCC_CCXL_TypeFunctionP(ctx, dtype))
+	{
+		if(BGBCC_CCXL_TypeArrayOrPointerP(ctx, stype) ||
+			BGBCC_CCXL_TypeFunctionP(ctx, stype))
+		{
+			tr0=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 
+				BGBCC_SH_REGCLS_QGR);
+			BGBCC_JX2C_EmitLoadVRegReg(ctx, sctx, sreg, tr0);
+			BGBCC_JX2C_EmitStoreVRegReg(ctx, sctx, dreg, tr0);
+			BGBCC_JX2C_ScratchReleaseReg(ctx, sctx, tr0);
+			return(1);
+		}
+	}
+
 	BGBCC_CCXL_StubError(ctx);
 	return(0);
 }

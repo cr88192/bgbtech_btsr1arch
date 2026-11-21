@@ -247,6 +247,8 @@ JAL and JALR with other values for Xd may be allowed for RV64GC Mode, but should
 
 Note that RV64GC mode will be allowed to have a 16-bit instruction alignment, but within XG3 Mode, only 32-bit alignment is allowed. Attempting to branch to a location which does not have 32-bit alignment is to be regarded as a fault.
 
+For JAL and JALR, if both the source and destination are in RV64GC mode, the resulting Link Register should be untagged. However, they will always be tagged in the case of a mode switch or if the source or destination is not RV64GC Mode.
+
 
 
 === Jumbo Prefixes ===
@@ -555,6 +557,7 @@ List of Major Extensions:
 * BITMOV: Bitfield Move
 * BITNN: Bitfield NN
 * DMAC: Multiply Accumulate
+* FMOV: Load/Store with FPU Conversion
 * FPIMM: FPU Immediates
 * GFP: General Floating Point
 * GSV: General SIMD Vectors
@@ -790,7 +793,7 @@ in Ro, then storing the resulting value in Rn.
 BRA/BSR encoding:
 
 * In RISC-V terms, BRA will be a "JAL X0, Disp" and BSR "JAL X1, Disp".
-** RV JAL may still be used in XG3RV Mode.
+** RV JAL may still be used in XG3 Mode.
 ** However, branching to a non 32-bit aligned address is undefined.
 ** Unlike RV JAL, these may not encode additional link registers.
 * Branch reach will be +/- 16MB
@@ -1254,6 +1257,7 @@ Note that other than the special logic to deal with signs, FCMPLT will be functi
 
 === FMOV.x ===
 
+ Optional (FMOV):
        0010-oooooo-mmmmmm-0100-nnnnnn-00-0010  FMOV.S   Rn, (Rm, Disp6s)
        0011-oooooo-mmmmmm-0100-nnnnnn-00-0010  FMOV.H   Rn, (Rm, Disp6s)
        0110-oooooo-mmmmmm-0100-nnnnnn-00-0010  FMOV.S   Rn, (Rm, Ro)
@@ -1321,9 +1325,9 @@ Where t is:
 * D: Binary64
 * HF: Binary32 (in high bits of register)
 * I: Int64
-* UI: Unsigned Int64
-* UI.L: Unsigned Int32 (Ignores high bits)
-* SI.L: Signed Int32 (Ignores high bits)
+* IU: Unsigned Int64
+* IU.L: Unsigned Int32 (Ignores high bits)
+* IS.L: Signed Int32 (Ignores high bits)
 
 
 === FNEG ===
@@ -1418,14 +1422,14 @@ The Abs64 case will behave similarly to the case for memory ops.
  J_IMM   1110-000101-iiiiii-0001-nnnnnn-10-0010  RGB32UPCK64    Imm32u, Rn
  J_IMM   1110-001000-iiiiii-0001-nnnnnn-10-0010  PLDCM8UH	    Imm32u, Rn
  J_IMM   1010-000001-iiiiii-0001-nnnnnn-00-0010  PLDCF8H		Imm32u, Rn
- Legacy:
+ Legacy / Deprecated:
  J_OP    iiii-iiiiii-iiiiii-0000-nnnnnn-s1-0010  LDI        Imm33s, Rn
  J_OP    iiii-iiiiii-iiiiii-0011-nnnnnn-01-0010  SHORI32    Imm32u, Rn
  J_OP    iiii-iiiiii-iiiiii-0011-nnnnnn-11-0010  LDIHI32    Imm32u, Rn
  J_OP    iiii-iiiiii-iiiiii-0100-nnnnnn-01-0010  FLDCF      Imm32u, Rn
  J_OP    iiii-iiiiii-iiiiii-0100-nnnnnn-11-0010  PLDCH      Imm32u, Rn
  J2_IMM  iiii-iiiiii-iiiiii-0000-nnnnnn-s1-0010  LDI        Imm64, Rn
- Legacy, Optional (RGBF):
+ Legacy / Deprecated, Optional (RGBF):
  J_OP    iiii-iiiiii-iiiiii-1100-nnnnnn-01-0010  PLDCM8SH   Imm32u, Rn
  J_OP    iiii-iiiiii-iiiiii-1100-nnnnnn-11-0010  PLDCM8UH   Imm32u, Rn
 
@@ -1723,8 +1727,6 @@ These instructions operate solely within the low 32 bits of each register, ignor
        1111-oooooo-mmmmmm-0101-nnnnnn-00-0010  MULU.W       Rm, Ro, Rn
        1110-oooooo-mmmmmm-0101-nnnnnn-10-0010  MULS.W       Rm, Imm6s, Rn
        1111-oooooo-mmmmmm-0101-nnnnnn-10-0010  MULU.W       Rm, Imm6s, Rn
-       iiii-iiiiii-mmmmmm-0010-nnnnnn-00-1010 / MULS.L      Rm, Imm10u, Rn
-       iiii-iiiiii-mmmmmm-0010-nnnnnn-10-1010 / MULU.L      Rm, Imm10u, Rn
        iiii-iiiiii-mmmmmm-0010-nnnnnn-00-1010  MULS.L       Rm, Imm10s, Rn
        iiii-iiiiii-mmmmmm-0010-nnnnnn-10-1010  MULU.L       Rm, Imm10s, Rn
  J_IMM 1110-oooooo-mmmmmm-0101-nnnnnn-10-0010  MULS.W       Rm, Imm33s, Rn
@@ -1935,10 +1937,6 @@ Note that (unlike the ALUX cases), the funnel shift operators will be limited to
 
 === TST ===
 
-            0001-oooooo-mmmmmm-1000-nnnnnn-10-0010 / TSTN.Q     Rm, Ro, Rn
-            0010-oooooo-mmmmmm-1000-nnnnnn-10-0010 / TST.Q      Rm, Ro, Rn
- J_IMM      0001-oooooo-mmmmmm-1000-nnnnnn-10-0010 / TSTN.Q     Rm, Imm33s, Rn
- J_IMM      0010-oooooo-mmmmmm-1000-nnnnnn-10-0010 / TST.Q      Rm, Imm33s, Rn
             1000-oooooo-mmmmmm-1001-nnnnnn-10-0010   TSTN.Q     Rm, Ro, Rn
             1001-oooooo-mmmmmm-1001-nnnnnn-10-0010   TST.Q      Rm, Ro, Rn
  J_IMM      1000-oooooo-mmmmmm-1001-nnnnnn-10-0010   TSTN.Q     Rm, Imm33s, Rn
@@ -2451,6 +2449,7 @@ Optional (GSV and GSVF): Packed Subtract.
 
 === PMOV ===
 
+ Optional (FMOV + GSVF):
  1010-oooooo-mmmmmm-0100-nnnnnn-10-0010  PMOV.F8    (Rm, Disp6s), Rn
  1011-oooooo-mmmmmm-0100-nnnnnn-10-0010  PMOV.2H    (Rm, Disp6s), Rn
  1110-oooooo-mmmmmm-0100-nnnnnn-10-0010  PMOV.F8    (Rm, Ro), Rn

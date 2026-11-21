@@ -1849,6 +1849,18 @@ int BGBCC_JX2X3_TryEmitOpRegReg(
 			ctx, nmid, rn, rm, BGBCC_SH_REG_RQ0));
 	}
 	
+	if(nmid==BGBCC_SH_NMID_SWAPB)
+	{
+		return(BGBCC_JX2X3_TryEmitOpRegImmReg(
+			ctx, BGBCC_SH_NMID_PSHUFB, rm, 0xB1, rn));
+	}
+	
+	if(nmid==BGBCC_SH_NMID_SWAPW)
+	{
+		return(BGBCC_JX2X3_TryEmitOpRegImmReg(
+			ctx, BGBCC_SH_NMID_PSHUFW, rm, 0xB1, rn));
+	}
+	
 	nm1=-1;
 	if(nmid==BGBCC_SH_NMID_MOV)
 	{
@@ -5842,6 +5854,17 @@ int BGBCC_JX2X3_TryEmitOpReg(BGBCC_JX2_Context *ctx, int nmid, int reg)
 
 	if(!(ctx->emit_riscv&0x11) || !(ctx->emit_riscv&0x22))
 		return(0);
+
+	if(	(nmid==BGBCC_SH_NMID_EXTSB) ||
+		(nmid==BGBCC_SH_NMID_EXTUB) ||
+		(nmid==BGBCC_SH_NMID_EXTSW) ||
+		(nmid==BGBCC_SH_NMID_EXTUW) ||
+		(nmid==BGBCC_SH_NMID_EXTSL) ||
+		(nmid==BGBCC_SH_NMID_EXTUL) )
+	{
+		return(BGBCC_JX2X3_TryEmitOpRegReg(
+			ctx, nmid, reg, reg));
+	}
 
 //	return(0);
 

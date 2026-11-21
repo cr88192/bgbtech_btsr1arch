@@ -1833,6 +1833,19 @@ void BGBCC_CCXL_CompileStatement(BGBCC_TransState *ctx, BCCX_Node *l)
 			}
 
 			if(BCCX_TagIsCstP(ln, &bgbcc_rcst_ref, "ref") &&
+				BCCX_TagIsCstP(rn, &bgbcc_rcst_cast_null, "cast_null"))
+			{				
+				s0=BCCX_GetCst(ln, &bgbcc_rcst_name, "name");
+//				BGBCC_CCXL_CompileExpr(ctx, t);
+				BGBCC_CCXL_StackPushConstInt(ctx,
+					BCCX_GetIntCst(rn, &bgbcc_rcst_value, "value"));
+				s1=BGBCC_CCXL_VarTypeString(ctx,
+					BCCX_FindTagCst(rn, &bgbcc_rcst_type, "type"));
+				BGBCC_CCXL_StackCastSigStore(ctx, s1, s0);
+				return;
+			}
+
+			if(BCCX_TagIsCstP(ln, &bgbcc_rcst_ref, "ref") &&
 				BCCX_TagIsCstP(rn, &bgbcc_rcst_int, "int"))
 			{
 				s0=BCCX_GetCst(rn, &bgbcc_rcst_tysuf, "tysuf");
@@ -2691,6 +2704,11 @@ void BGBCC_CCXL_CompileStatement(BGBCC_TransState *ctx, BCCX_Node *l)
 		BGBCC_CCXL_CompileExpr(ctx,
 			BCCX_FetchCst(l, &bgbcc_rcst_value, "value"));
 		BGBCC_CCXL_StackPop(ctx);
+		return;
+	}
+
+	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
+	{
 		return;
 	}
 
@@ -3833,6 +3851,10 @@ char *BGBCC_CCXL_VarTypeString(BGBCC_TransState *ctx, BCCX_Node *ty)
 	int i, j, k, na, ci;
 
 	if(!ty)return(NULL);
+
+	t1=BCCX_GetCst(ty, &bgbcc_rcst_tysuf, "tysuf");
+	if(t1)
+		return(t1);
 
 	t=buf;
 	if(!BCCX_TagIsCstP(ty, &bgbcc_rcst_type, "type"))
@@ -5006,6 +5028,7 @@ int BGBCC_CCXL_CompileVarDummyP(BGBCC_TransState *ctx, BCCX_Node *l)
 		BCCX_TagIsCstP(l, &bgbcc_rcst_case, "case") ||
 		BCCX_TagIsCstP(l, &bgbcc_rcst_case_default, "case_default") ||
 		BCCX_TagIsCstP(l, &bgbcc_rcst_cast, "cast") ||
+		BCCX_TagIsCstP(l, &bgbcc_rcst_cast, "cast_null") ||
 		BCCX_TagIsCstP(l, &bgbcc_rcst_classdef, "classdef") ||
 		BCCX_TagIsCstP(l, &bgbcc_rcst_comma, "comma") ||
 		BCCX_TagIsCstP(l, &bgbcc_rcst_continue, "continue") ||
@@ -6987,6 +7010,13 @@ void BGBCC_CCXL_EmitVarValue(BGBCC_TransState *ctx, BCCX_Node *v)
 		return;
 	}
 
+	if(BCCX_TagIsCstP(v, &bgbcc_rcst_cast_null, "cast_null"))
+	{
+		BGBCC_CCXL_LiteralInt(ctx, CCXL_ATTR_VALUE,
+			BCCX_GetIntCst(v, &bgbcc_rcst_value, "value"));
+		return;
+	}
+
 	if(BGBCC_CCXL_IsBinaryP(ctx, v, "+"))
 	{
 		nt1=BCCX_FetchCst(v, &bgbcc_rcst_left, "left");
@@ -7021,6 +7051,9 @@ void BGBCC_CCXL_EmitVarValue(BGBCC_TransState *ctx, BCCX_Node *v)
 	s=BCCX_Tag(v);
 //	BGBCC_CCXL_Error(ctx, "BGBCC_CCXL_EmitVarValue: Bad Value %s\n", s);
 	BGBCC_CCXL_Warn(ctx, "Non-Constant Initializer (tag: %s)\n", s);
+
+	BGBCC_CCXL_ReduceExprConst(ctx, v);
+
 	return;
 }
 

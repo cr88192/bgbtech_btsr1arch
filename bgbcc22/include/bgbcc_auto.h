@@ -1683,8 +1683,9 @@ void BGBCC_CCXL_CompileJCT(BGBCC_TransState *ctx,BCCX_Node *l, ccxl_label lbl);
 void BGBCC_CCXL_CompileJCF(BGBCC_TransState *ctx, BCCX_Node *l, ccxl_label lbl);
 int BGBCC_CCXL_TryGetSizeofType(BGBCC_TransState *ctx, BCCX_Node *ty);
 int BGBCC_CCXL_GetMinMaxSizeofType(BGBCC_TransState *ctx, BCCX_Node *ty,int *rmsz, int *rnsz, int *rmal, int *rnal);
-int BGBCC_CCXL_TryGetOffsetofSig(BGBCC_TransState *ctx, char *sig, char *name);
+int BGBCC_CCXL_TryGetOffsetofSig(BGBCC_TransState *ctx, char *sig, char *name, ccxl_type *rdty);
 int BGBCC_CCXL_TryGetOffsetofType(BGBCC_TransState *ctx,BCCX_Node *ty, char *name);
+int BGBCC_CCXL_TryGetOffsetofType2X(BGBCC_TransState *ctx,BCCX_Node *ty, char *name, BCCX_Node **rdty);
 int BGBCC_CCXL_TryGetSizeofName(BGBCC_TransState *ctx, char *name);
 int BGBCC_CCXL_GetMinMaxSizeofName(BGBCC_TransState *ctx, char *name,int *rmsz, int *rnsz, int *rmal, int *rnal);
 int BGBCC_CCXL_GetMinMaxSizeofDerefName(BGBCC_TransState *ctx, char *name,int *rmsz, int *rnsz, int *rmal, int *rnal);
@@ -1838,6 +1839,7 @@ ccxl_status BGBCC_CCXL_GetRegForGlobalAddrValueDisp(BGBCC_TransState *ctx, ccxl_
 int BGBCC_CCXL_GetTypeOperationZ(BGBCC_TransState *ctx, ccxl_type ty);
 int BGBCC_CCXL_GetTypeOperationExtZ(BGBCC_TransState *ctx, ccxl_type ty);
 int BGBCC_CCXL_GetTypeOperationBaseZ(BGBCC_TransState *ctx, ccxl_type ty);
+char *BGBCC_CCXL_GetVRegGlobalName(BGBCC_TransState *ctx, ccxl_register reg);
 //AHSRC:ccxl/ccxl_reduce.c
 int BGBCC_CCXL_IsUnaryP(BGBCC_TransState *ctx, BCCX_Node *l, char *op);
 int BGBCC_CCXL_IsBinaryP(BGBCC_TransState *ctx, BCCX_Node *l, char *op);
@@ -1882,6 +1884,7 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,BCCX_Node *l, int flag);
 int BGBCC_CCXL_SetLine(BGBCC_TransState *ctx, BCCX_Node *l,char *fn, int ln);
 BCCX_Node *BGBCC_CCXL_ReduceStatementForm(BGBCC_TransState *ctx,BCCX_Node *l, int flag);
 BCCX_Node *BGBCC_CCXL_ReduceExpr(BGBCC_TransState *ctx, BCCX_Node *l);
+BCCX_Node *BGBCC_CCXL_ReduceExpr2(BGBCC_TransState *ctx, BCCX_Node *l, int flag);
 BCCX_Node *BGBCC_CCXL_ReduceStatement(BGBCC_TransState *ctx, BCCX_Node *l);
 BCCX_Node *BGBCC_CCXL_ReduceExprConst(BGBCC_TransState *ctx, BCCX_Node *l);
 BCCX_Node *BGBCC_CCXL_ReduceExprConst2(BGBCC_TransState *ctx, BCCX_Node *l);

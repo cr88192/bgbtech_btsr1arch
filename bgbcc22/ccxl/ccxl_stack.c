@@ -3393,6 +3393,16 @@ ccxl_status BGBCC_CCXL_StackCastSigStore(
 	i=BGBCC_CCXL_PopRegister(ctx, &sreg);
 	sty=BGBCC_CCXL_GetRegType(ctx, sreg);
 	BGBCC_CCXL_TypeFromSig(ctx, &dty, sig);
+	
+	if(sig[0]=='P')
+	{
+		if(BGBCC_CCXL_TypeFunctionP(ctx, dty) &&
+			!BGBCC_CCXL_TypeArrayOrPointerP(ctx, dty))
+		{
+			j=-1;
+			BGBCC_CCXL_TypeFromSig(ctx, &dty, sig);
+		}
+	}
 
 #if 1
 	if(	BGBCC_CCXL_IsRegImmIntP(ctx, sreg)		||
@@ -4299,7 +4309,7 @@ ccxl_status BGBCC_CCXL_StackOffsetof(BGBCC_TransState *ctx,
 	BGBCC_CCXLR3_EmitArgSigstr(ctx, sig);
 	BGBCC_CCXLR3_EmitArgSymbol(ctx, name);
 
-	i=BGBCC_CCXL_TryGetOffsetofSig(ctx, sig, name);
+	i=BGBCC_CCXL_TryGetOffsetofSig(ctx, sig, name, NULL);
 	if(i>=0)
 	{
 		BGBCC_CCXL_StackPushConstInt(ctx, i);

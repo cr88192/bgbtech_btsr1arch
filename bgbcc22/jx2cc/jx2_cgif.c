@@ -691,6 +691,13 @@ ccxl_status BGBCC_JX2C_SetupContextForArch(BGBCC_TransState *ctx)
 		{
 			shctx->has_simdx2|=1;
 		}
+		
+		if(BGBCC_CCXL_CheckForOptStr(ctx, "rvzibi"))
+			{ shctx->has_rvzib|=1; }
+		if(BGBCC_CCXL_CheckForOptStr(ctx, "rvbtst"))
+			{ shctx->has_rvzib|=2; }
+		if(BGBCC_CCXL_CheckForOptStr(ctx, "rvbrimm2"))
+			{ shctx->has_rvzib|=4; }
 
 		if(BGBCC_CCXL_CheckForOptStr(ctx, "ldgbr"))
 			{ shctx->has_fmovs|=8; }
@@ -3203,6 +3210,7 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 	int fnsz_pro[16];
 	int fnsz_epi[16];
 	int fnsz_bod[16];
+	char *sfname;
 	int otrov, issta;
 	int l0, l1, np, co, lo, bo, bo1, co1, sz, sz1, msz, nsz;
 	byte simonly;
@@ -3217,8 +3225,9 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 	{
 		if(sctx->cgen_log)
 		{
+			sfname=bgbcc_strtab_i(obj->qname_ix);
 			fprintf(sctx->cgen_log, "BGBCC_JX2C_BuildFunction: Culled %s\n",
-				bgbcc_strtab_i(obj->qname_ix));
+				sfname);
 			fflush(sctx->cgen_log);
 		}
 
@@ -3290,8 +3299,9 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 
 	if(sctx->cgen_log)
 	{
+		sfname=bgbcc_strtab_i(obj->qname_ix);
 		fprintf(sctx->cgen_log, "BGBCC_JX2C_BuildFunction: Begin %s\n",
-			bgbcc_strtab_i(obj->qname_ix));
+			sfname);
 		fflush(sctx->cgen_log);
 
 		for(i=0; i<obj->ext->n_vtr; i++)
@@ -4764,6 +4774,19 @@ ccxl_status BGBCC_JX2C_BuildGlobal(BGBCC_TransState *ctx,
 	
 //	if(obj->flagsint&BGBCC_TYFL_REGISTER)
 //		hasval=1;
+
+	if(!(sctx->is_simpass))
+	{
+		sz=BGBCC_CCXL_TypeGetLogicalSize(ctx, obj->type);
+		al=BGBCC_CCXL_TypeGetLogicalAlign(ctx, obj->type);
+		if((sz>0) && (sz<=16))
+		{
+			sctx->stat_tot_ngbl++;
+			sctx->stat_tot_szgbl=
+				(sctx->stat_tot_szgbl+(al-1))&(~(al-1));
+			sctx->stat_tot_szgbl+=sz;
+		}
+	}
 	
 //	if(!obj->value.val)
 	if(!hasval)
@@ -4854,10 +4877,26 @@ ccxl_status BGBCC_JX2C_BuildGlobal(BGBCC_TransState *ctx,
 			BGBCC_JX2_EmitLabel(sctx, l0);
 			BGBCC_JX2_EmitRawBytes(sctx, NULL, sz);
 //			BGBCC_JX2_EmitRawBytes(sctx, NULL, psz);
+
+			if(!(sctx->is_simpass) && (sz>0) && (sz<=16))
+			{
+				sctx->stat_tot_ngbl_dat++;
+				sctx->stat_tot_szgbl_dat=
+					(sctx->stat_tot_szgbl_dat+(al-1))&(~(al-1));
+				sctx->stat_tot_szgbl_dat+=sz;
+			}			
 		}else
 		{
 			BGBCC_JX2_EmitCommSym(sctx, l0, sz, al);
 //			BGBCC_JX2_EmitCommSym(sctx, l0, psz, al);
+
+			if(!(sctx->is_simpass) && (sz>0) && (sz<=16))
+			{
+				sctx->stat_tot_ngbl_bss++;
+				sctx->stat_tot_szgbl_bss=
+					(sctx->stat_tot_szgbl_bss+(al-1))&(~(al-1));
+				sctx->stat_tot_szgbl_bss+=sz;
+			}
 		}
 
 //		BGBCC_JX2_SetSectionName(sctx, ".bss");
@@ -4866,6 +4905,14 @@ ccxl_status BGBCC_JX2C_BuildGlobal(BGBCC_TransState *ctx,
 //		BGBCC_JX2_EmitRawBytes(sctx, NULL, sz);
 		return(1);
 	}
+
+	if(!(sctx->is_simpass) && (sz>0) && (sz<=16))
+	{
+		sctx->stat_tot_ngbl_dat++;
+		sctx->stat_tot_szgbl_dat=
+			(sctx->stat_tot_szgbl_dat+(al-1))&(~(al-1));
+		sctx->stat_tot_szgbl_dat+=sz;
+	}			
 	
 	donullpad=0;
 	
@@ -5879,6 +5926,7 @@ ccxl_status BGBCC_JX2C_ApplyImageRelocs(
 		case BGBCC_SH_RLC_RELW10_XG3:
 		case BGBCC_SH_RLC_RELW23_XG3:
 		case BGBCC_SH_RLC_RELW6_XG3:
+		case BGBCC_SH_RLC_RELW9_RVI:
 			d=val-(var&(~1));
 			break;
 		}
@@ -7420,6 +7468,30 @@ ccxl_status BGBCC_JX2C_ApplyImageRelocs(
 			bgbcc_jx2cc_setu32en(ctr+0, en, w0);
 			break;
 
+		case BGBCC_SH_RLC_RELW9_RVI:
+			w0=bgbcc_getu16en(ctr+0, en);
+			w1=bgbcc_getu16en(ctr+2, en);
+			
+			b=	((w0&0x0F00)>> 7) |
+				((w1&0x00F0)<< 1) |
+				((w0&0x0080)<< 2) ;
+			b1=((s32)(b<<19))>>16;
+
+//			d1=b1+(d-4);
+			d1=b1+(d);
+			if((((s32)(d1<<16))>>16)!=d1)
+				{ BGBCC_DBGBREAK }
+
+			w0=	(w0&0xF07F) |
+				((d1<< 7)&0x0F00) |
+				((d1>> 2)&0x0080) ;
+			w1=	(w1&0xFF0F) |
+				((d1>> 1)&0x00F0) ;
+
+			bgbcc_jx2cc_setu16en(ctr+0, en, w0);
+			bgbcc_jx2cc_setu16en(ctr+2, en, w1);
+			break;
+
 		case BGBCC_SH_RLC_RELB33_XG3:
 			w0=bgbcc_getu32en(ctr+0, en);
 			w1=bgbcc_getu32en(ctr+4, en);
@@ -7483,6 +7555,17 @@ ccxl_status BGBCC_JX2C_ApplyImageRelocs(
 		{
 			printf("Overlong Branches %d, EstCost=%dB\n",
 				sctx->stat_ovlbl8, sctx->stat_ovlbl8*2);
+		}
+	}
+
+	if(sctx->stat_tot_ngbl>0)
+	{
+		if(sctx->verbose)
+		{
+			printf("Globals: tot=%d (%dB) dat=%d(%dB) bss=%d(%dB)\n",
+				sctx->stat_tot_ngbl, sctx->stat_tot_szgbl,
+				sctx->stat_tot_ngbl_dat, sctx->stat_tot_szgbl_dat,
+				sctx->stat_tot_ngbl_bss, sctx->stat_tot_szgbl_bss);
 		}
 	}
 
@@ -7782,6 +7865,7 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 	int t0, t1, t2, t3;
 	int l0;
 	int shufgbl, sz, al, sz1, al1, sz2, al2, tsz, nswap;
+	int seen_fenv;
 	u64 h;
 	u32 addr;
 	int i, j, k, l, n;
@@ -7913,6 +7997,8 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 		BGBCC_CCXL_SanityObjSize(ctx, litobj, 1);
 	}
 
+	seen_fenv=0;
+
 	h=clock();
 	
 	t0=clock();
@@ -7951,6 +8037,10 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 			}
 		}
 
+		if(obj->flagsint&BGBCC_TYFL_FENVACC)
+		{
+			seen_fenv=1;
+		}
 	}
 
 	for(i=0; i<ctx->n_reg_globals; i++)
@@ -8149,6 +8239,8 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 			if(!bgbcc_jx2c_strcmp(s0, "main") ||
 				!bgbcc_jx2c_strcmp(s0, "_start") ||
 				!bgbcc_jx2c_strcmp(s0, "__start") ||
+				(seen_fenv && !bgbcc_jx2c_strcmp(s0, "fegetenv")) ||
+				(seen_fenv && !bgbcc_jx2c_strcmp(s0, "fesetenv")) ||
 				!bgbcc_jx2c_strcmp(s0, "__isr_interrupt") ||
 				!bgbcc_jx2c_strcmp(s0, "__isr_tlbfault") ||
 				!bgbcc_jx2c_strcmp(s0, "__isr_syscall"))

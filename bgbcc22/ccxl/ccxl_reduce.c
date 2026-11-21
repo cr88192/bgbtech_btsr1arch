@@ -186,6 +186,13 @@ int BGBCC_CCXL_BoolExpr(BGBCC_TransState *ctx, BCCX_Node *l)
 		return(i);
 	}
 
+	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
+	{
+		i=BCCX_GetIntCst(l, &bgbcc_rcst_value, "value");
+		if(!i)return(0);
+		return(1);
+	}
+
 	if(BCCX_TagIsCstP(l, &bgbcc_rcst_boolify, "boolify"))
 	{
 		t=BGBCC_CCXL_ReduceExpr(ctx,
@@ -1195,7 +1202,8 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 		t=BCCX_FetchCst(l, &bgbcc_rcst_value, "value");
 		s=BCCX_GetCst(l, &bgbcc_rcst_name, "name");
 
-		t=BGBCC_CCXL_ReduceExpr(ctx, t);
+		t=BGBCC_CCXL_ReduceExpr2(ctx, t, flag);
+//		t=BGBCC_CCXL_ReduceForm(ctx, t, flag&0x0F);
 
 		if(BCCX_TagIsCstP(t, &bgbcc_rcst_ref, "ref"))
 		{
@@ -1259,6 +1267,25 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 				return(t);
 			}
 		}
+
+#if 1
+		if(BCCX_TagIsCstP(t, &bgbcc_rcst_cast_null, "cast_null"))
+		{
+			v=BCCX_FindTagCst(t, &bgbcc_rcst_type, "type");
+			i=BGBCC_CCXL_TryGetOffsetofType2X(ctx, v, s, &d);
+			j=BCCX_GetIntCst(t, &bgbcc_rcst_value, "value");
+			if(i>=0)
+			{
+				if((flag&16) || (flag&1))
+				{
+					x=BCCX_NewCst(&bgbcc_rcst_cast_null, "cast_null");
+					BCCX_AddV(x, d);
+					BCCX_SetIntCst(x, &bgbcc_rcst_value, "value", i+j);
+					return(x);
+				}
+			}
+		}
+#endif
 
 		v=t;
 		t=BCCX_NewCst(&bgbcc_rcst_objref, "objref");
@@ -1370,8 +1397,16 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 		if(!bgbcp_strcmp1(s, "&"))
 			flag|=16;
 
-		t=BGBCC_CCXL_ReduceForm(ctx,
-			BCCX_FetchCst(l, &bgbcc_rcst_value, "value"), flag);
+		t=BCCX_FetchCst(l, &bgbcc_rcst_value, "value");
+		t=BGBCC_CCXL_ReduceForm(ctx, t, flag);
+
+		if(!bgbcp_strcmp1(s, "&"))
+		{
+			if(BCCX_TagIsCstP(t, &bgbcc_rcst_cast_null, "cast_null"))
+			{
+				return(t);
+			}
+		}
 
 		if(BGBCC_CCXL_IsCharP(ctx, t))
 		{
@@ -2810,9 +2845,10 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast, "cast"))
 	{
 		t=BCCX_FetchCst(l, &bgbcc_rcst_value, "value");
-		t=BGBCC_CCXL_ReduceExpr(ctx, t);
+		t=BGBCC_CCXL_ReduceExpr2(ctx, t, flag);
 
-		if(BGBCC_CCXL_IsIntP(ctx, t))
+		if(BGBCC_CCXL_IsIntP(ctx, t) ||
+			BCCX_TagIsCstP(t, &bgbcc_rcst_cast_null, "cast_null"))
 		{
 			s0=BGBCC_CCXL_VarTypeString(ctx,
 				BCCX_FindTagCst(l, &bgbcc_rcst_type, "type"));
@@ -2836,6 +2872,16 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 			case 'w':	return(BGBCC_CCXL_WrapIntSuf((u16)i, "US"));
 			case 'x':	return(BGBCC_CCXL_WrapIntSuf((s64)i, "LL"));
 			case 'y':	return(BGBCC_CCXL_WrapIntSuf((u64)i, "ULL"));
+			}
+			
+//			if(i==0)
+			if(*s0=='P')
+			{
+				t=BCCX_FindTagCst(l, &bgbcc_rcst_type, "type");
+				x=BCCX_NewCst(&bgbcc_rcst_cast_null, "cast_null");
+				BCCX_AddV(x, BCCX_CloneS(t));
+				BCCX_SetIntCst(x, &bgbcc_rcst_value, "value", i);
+				return(x);
 			}
 		}
 
@@ -2877,6 +2923,11 @@ BCCX_Node *BGBCC_CCXL_ReduceForm(BGBCC_TransState *ctx,
 
 //		i=BGBCC_CCXL_BoolExpr(ctx, t);
 //		return(i);
+		return(BCCX_CloneS(l));
+	}
+
+	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
+	{
 		return(BCCX_CloneS(l));
 	}
 
@@ -3081,6 +3132,24 @@ BCCX_Node *BGBCC_CCXL_ReduceExpr(BGBCC_TransState *ctx, BCCX_Node *l)
 	BCCX_Node *t;
 	if(!l)return(NULL);
 	t=BGBCC_CCXL_ReduceForm(ctx, l, 0);
+
+#ifndef BGBCC_BCCX2
+	if(t)
+	{
+		t->hnext=ctx->reduce_tmp;
+		ctx->reduce_tmp=t;
+	}
+#endif
+
+	return(t);
+}
+
+BCCX_Node *BGBCC_CCXL_ReduceExpr2(
+	BGBCC_TransState *ctx, BCCX_Node *l, int flag)
+{
+	BCCX_Node *t;
+	if(!l)return(NULL);
+	t=BGBCC_CCXL_ReduceForm(ctx, l, flag&0x0F);
 
 #ifndef BGBCC_BCCX2
 	if(t)

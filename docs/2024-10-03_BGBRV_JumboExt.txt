@@ -43,6 +43,9 @@ The J21O prefix may combine with Imm12 ops:
 ** 0 will perform the base operation.
 ** The meaning of these bits will depend on base instruction.
 
+The J21/J22 prefixes will be required to work with misaligned instructions, however 32-bit alignment will be considered as preferable (a misaligned prefixed instruction may come with a performance penalty).
+
+
 The J52I Prefix will combine with Imm12 to give a 64-bit Immediate.
 * Low 32 bits of Immediate:
 ** Will be composed the same as if the 2nd word was a J21I.
@@ -54,6 +57,9 @@ The J52I Prefix will combine with Imm12 to give a 64-bit Immediate.
 *** (   2) = s
 *** (   1) = t
 *** (   0) = Instr(31)
+
+Note that as an extra rule, the use of a J52I prefix will require a 32-bit instruction alignment. Behavior will be implementation defined in the case of a misaligned J52I prefix.
+
 
 The J21O prefix may combine with 3 register ops:
 * The register fields will expand to 6 bits.

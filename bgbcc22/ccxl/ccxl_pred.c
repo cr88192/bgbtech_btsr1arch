@@ -3521,3 +3521,26 @@ int BGBCC_CCXL_GetTypeOperationBaseZ(
 	}
 	return(z1);
 }
+
+char *BGBCC_CCXL_GetVRegGlobalName(
+	BGBCC_TransState *ctx, ccxl_register reg)
+{
+	BGBCC_CCXL_RegisterInfo *rfn;
+	int i;
+
+	if(BGBCC_CCXL_IsRegGlobalP(ctx, reg) ||
+		BGBCC_CCXL_IsRegImmGlobalAddrP(ctx, reg))
+	{
+		i=BGBCC_CCXL_GetRegID(ctx, reg);
+		if(i<=0)
+			return(NULL);
+		
+		rfn=ctx->reg_globals[i];
+		if(!rfn)
+			return(NULL);
+		
+		return(bgbcc_strtab_i(rfn->name_ix));
+	}
+
+	return(NULL);
+}

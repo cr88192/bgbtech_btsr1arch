@@ -152,6 +152,11 @@ Listing:
 * ddddddd-ttttt-sssss-110-ddddd-11-00011  BLTU	Rs, Rt, Disp12_B
 * ddddddd-ttttt-sssss-111-ddddd-11-00011  BGEU	Rs, Rt, Disp12_B
 
+* ddddddd-ttttt-sssss-010-ddddd-11-00011  BEQI	Rs, Imm5, Disp12_B	//(Zibi)
+* ddddddd-ttttt-sssss-011-ddddd-11-00011  BNEI	Rs, Imm5, Disp12_B	//(Zibi)
+* ddddddd-ttttt-sssss-010-ddddd-11-00011  BTST	Rs, Rt, Disp12_B	//(BGB)
+* ddddddd-ttttt-sssss-011-ddddd-11-00011  BNTST	Rs, Rt, Disp12_B	//(BGB)
+
 * iiiiiii-iiiii-mmmmm-zzz-nnnnn-00-00111 (FP LOAD)
 * iiiiiii-iiiii-mmmmm-001-nnnnn-00-00111  FLH	Fn, Rm, Disp12_I
 * iiiiiii-iiiii-mmmmm-010-nnnnn-00-00111  FLW	Fn, Rm, Disp12_I
@@ -181,6 +186,8 @@ Listing:
 * iiiiii1-1dddd-mmmmm-010-ddddd-11-00111 ? BGEI		Imm6s, Rm, Disp9s (BGB)
 * iiiiii0-0dddd-mmmmm-011-ddddd-11-00111 ? BLTUI	Imm6s, Rm, Disp9s (BGB)
 * iiiiii0-1dddd-mmmmm-011-ddddd-11-00111 ? BGEUI	Imm6s, Rm, Disp9s (BGB)
+* iiiiii1-0dddd-mmmmm-011-ddddd-11-00111 ? BTSTI	Imm6s, Rm, Disp9s (BGB)
+* iiiiii1-1dddd-mmmmm-011-ddddd-11-00111 ? BNTSTI	Imm6s, Rm, Disp9s (BGB)
 
 * 0iiiiii-iiiii-jjjjj-101-nnnnn-11-00111 ? ADDI		GP, {Imm16u*8}, Rn
 * 1iiiiii-iiiii-jjjjj-101-nnnnn-11-00111 ? LWU		{Imm16u*8}(GP), Rn
@@ -309,6 +316,8 @@ Listing:
 * 011000i-iiiii-mmmmm-101-nnnnn-00-10011  RORI		Rn, Rm, Imm6 (ZBB)
 * 0110100-01000-mmmmm-101-nnnnn-00-10011  REV8.H	Rn, Rm (ZBP)
 * 0110101-11111-mmmmm-101-nnnnn-00-10011  REV		Rn, Rm (ZBP)
+
+* 0110101-11000-mmmmm-101-nnnnn-00-10011  REV8		Rn, Rm (ZBB)
 
 
 * iiiiiii-iiiii-mmmmm-110-nnnnn-00-10011  ORI		Rn, Rm, Imm12_I

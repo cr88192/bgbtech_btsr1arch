@@ -1608,6 +1608,8 @@
 
 #define BGBCC_SH_RLC_RELW6_XG3		0x4F	//Bxx-Disp6 (DWORD, XG3)
 
+#define BGBCC_SH_RLC_RELW9_RVI		0x50	//Bxx-Disp6 (DWORD, XG3)
+
 
 // #define BGBCC_SH_RLC_ABSW48A_BSR	0x20	//Absolute BYTE
 // #define BGBCC_SH_RLC_ABSW64A_BSR	0x21	//Absolute BYTE

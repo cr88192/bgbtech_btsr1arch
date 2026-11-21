@@ -1599,6 +1599,22 @@ void BGBCC_CCXL_CompileForm(BGBCC_TransState *ctx, BCCX_Node *l)
 		return;
 	}
 
+	if(BCCX_TagIsCstP(l, &bgbcc_rcst_cast_null, "cast_null"))
+	{
+		s0=BGBCC_CCXL_VarTypeString(ctx,
+			BCCX_FindTagCst(l, &bgbcc_rcst_type, "type"));
+		if(!strcmp(s0, "v"))
+		{
+			BGBCC_CCXL_StackPushVoid(ctx);
+			return;
+		}
+
+		BGBCC_CCXL_StackPushConstInt(ctx,
+			BCCX_GetIntCst(l, &bgbcc_rcst_value, "value"));
+		BGBCC_CCXL_StackCastSig(ctx, s0);
+		return;
+	}
+
 	if(BCCX_TagIsCstP(l, &bgbcc_rcst_instanceof, "instanceof"))
 	{
 		s0=BGBCC_CCXL_VarTypeString(ctx,

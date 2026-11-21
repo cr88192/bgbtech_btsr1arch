@@ -332,7 +332,8 @@ int BGBCC_CCXL_LookupStructFieldIDSig(
 	BGBCC_TransState *ctx, BGBCC_CCXL_LiteralInfo *st,
 	char *name, char *sig)
 {
-	int i;
+	char *s0;
+	int i, j;
 	
 	if(!st)
 		return(-1);
@@ -345,7 +346,9 @@ int BGBCC_CCXL_LookupStructFieldIDSig(
 		if(!st->decl->ext->fields[i]->name_ix)
 			continue;
 
-		if(!strcmp(bgbcc_strtab_i(st->decl->ext->fields[i]->name_ix), name))
+		j=st->decl->ext->fields[i]->name_ix;
+		s0=bgbcc_strtab_i(j);
+		if(!strcmp(s0, name))
 			return(CCXL_FID_TAG_FIELD|i);
 	}
 
@@ -798,6 +801,7 @@ ccxl_status BGBCC_CCXL_GetSigMinMaxSize(
 	BGBCC_TransState *ctx, char *sig, int *rsz, int *ral)
 {
 	int asz[16];
+	BGBCC_CCXL_LiteralInfo *sti;
 	char *s;
 	int sza[2], ala[2];
 	int sz, al, na, ret;
@@ -807,6 +811,13 @@ ccxl_status BGBCC_CCXL_GetSigMinMaxSize(
 	sza[1]=0;
 	ala[0]=0;
 	ala[1]=0;
+
+	if(sig[0]=='U')
+	{
+		sti=BGBCC_CCXL_LookupTypedefForSig2(ctx, sig);
+		if(sti)
+			{ sig=BGBCC_CCXL_TypeGetSig(ctx, sti->decl->type); }
+	}
 
 	if((sig[0]=='B') && (sig[1]>='0') && (sig[1]<='9'))
 	{
@@ -903,7 +914,9 @@ ccxl_status BGBCC_CCXL_GetSigMinMaxSize(
 		sza[0]=j*sza[0];
 		sza[1]=j*sza[1];
 		break;
+
 	case 'X':
+//	case 'U':
 		ret=BGBCC_CCXL_GetStructSigMinMaxSize(ctx, sig, sza, ala);
 		break;
 

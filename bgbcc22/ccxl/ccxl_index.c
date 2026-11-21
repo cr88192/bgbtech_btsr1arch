@@ -1035,13 +1035,13 @@ int BGBCC_CCXL_GetMinMaxSizeofType(BGBCC_TransState *ctx, BCCX_Node *ty,
 
 int BGBCC_CCXL_TryGetOffsetofSig(
 	BGBCC_TransState *ctx,
-	char *sig, char *name)
+	char *sig, char *name, ccxl_type *rdty)
 {
 	char tname[256];
 	BGBCC_CCXL_LiteralInfo *st;
 	BGBCC_CCXL_RegisterInfo *fi;
 	ccxl_register sreg, dreg;
-	ccxl_type bty;
+	ccxl_type bty, tty;
 	char *cs, *ct;
 	int fn, foffs, fsoffs;
 	int i;
@@ -1067,6 +1067,8 @@ int BGBCC_CCXL_TryGetOffsetofSig(
 		(st->decl->fxmsize==st->decl->fxnsize))
 	{
 		fn=BGBCC_CCXL_LookupStructFieldID(ctx, st, tname);
+		if(fn<0)
+			return(-1);
 		fi=st->decl->ext->fields[fn];
 
 		foffs=-1;
@@ -1078,7 +1080,11 @@ int BGBCC_CCXL_TryGetOffsetofSig(
 		if(*cs)
 		{
 			fsoffs=BGBCC_CCXL_TryGetOffsetofSig(ctx,
-				bgbcc_strtab_i(fi->sig_ix), cs);
+				bgbcc_strtab_i(fi->sig_ix), cs, rdty);
+		}else
+		{
+			if(rdty)
+				*rdty=fi->type;
 		}
 
 		if((foffs>=0) && (fsoffs>=0))
@@ -1105,10 +1111,34 @@ int BGBCC_CCXL_TryGetOffsetofType(BGBCC_TransState *ctx,
 	if(!name)return(-1);
 	
 	s=BGBCC_CCXL_VarTypeString(ctx, ty);
-	i=BGBCC_CCXL_TryGetOffsetofSig(ctx, s, name);
+	i=BGBCC_CCXL_TryGetOffsetofSig(ctx, s, name, NULL);
 	return(i);
 }
 
+int BGBCC_CCXL_TryGetOffsetofType2X(BGBCC_TransState *ctx,
+	BCCX_Node *ty, char *name, BCCX_Node **rdty)
+{
+	int sza[2], ala[2];
+	ccxl_type tty;
+	BCCX_Node *x;
+	char *s, *s1;
+	int i;
+	
+	if(!ctx)return(-1);
+	if(!ty)return(-1);
+	if(!name)return(-1);
+	
+	s=BGBCC_CCXL_VarTypeString(ctx, ty);
+	i=BGBCC_CCXL_TryGetOffsetofSig(ctx, s, name, &tty);
+	if(i>=0)
+	{
+		s1=BGBCC_CCXL_TypeGetSig(ctx, tty);
+		x=BCCX_NewCst(&bgbcc_rcst_type, "type");
+		BCCX_SetCst(x, &bgbcc_rcst_tysuf, "tysuf", s1);
+		*rdty=x;
+	}
+	return(i);
+}
 
 int BGBCC_CCXL_TryGetSizeofName(BGBCC_TransState *ctx, char *name)
 {

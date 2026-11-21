@@ -1011,9 +1011,9 @@ int BGBCC_JX2_LookupLabelIndex(
 			return(c);
 		c=sctx->lbl_chn[c];
 	}
-	return(-1);
+//	return(-1);
 
-#if 0	
+#if 1
 	for(i=0; i<sctx->nlbl; i++)
 	{
 		if(sctx->lbl_id[i]==lblid)

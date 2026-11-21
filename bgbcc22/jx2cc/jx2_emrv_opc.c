@@ -5490,6 +5490,13 @@ int BGBCC_JX2RV_TryEmitOpRegRegLbl(BGBCC_JX2_Context *ctx,
 			break;
 		}
 
+		if(ctx->has_rvzib&2)
+		{
+			opw1=0x00003063|((rn&31)<<15)|((rm&31)<<20);
+			rlty=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
+
 		opw1=0x00007033|((rn&31)<<15)|((rm&31)<<20)|((rt&31)<<7);
 		opw2=0x00000063|((rt&31)<<15)|(0<<20);
 //		opw2=0x00001063|((rt&31)<<15)|(0<<20);
@@ -5524,6 +5531,13 @@ int BGBCC_JX2RV_TryEmitOpRegRegLbl(BGBCC_JX2_Context *ctx,
 //			opw2=0x00001463|((rt&31)<<15)|(0<<20);
 			opw3=0x0000006F;
 			rlty3=BGBCC_SH_RLC_RELW20_RVI;
+			break;
+		}
+
+		if(ctx->has_rvzib&2)
+		{
+			opw1=0x00002063|((rn&31)<<15)|((rm&31)<<20);
+			rlty=BGBCC_SH_RLC_RELW12_RVI;
 			break;
 		}
 
@@ -5578,6 +5592,7 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 {
 	s64 opw1, opw2, opw3, opw4;
 	int odr, ex, ex2, nowxi, exw, rlty, rlty2, rlty3, rt;
+	int isimm5s, isimm6s, isimm6sb;
 	int i, j, k;
 
 	if(imm==0)
@@ -5598,8 +5613,18 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	if(i>0)
 		return(i);
 
-	if(!(ctx->has_rvzba&32))
-		return(0);
+	isimm5s=0;
+	isimm6s=0;
+	
+	if((imm>=-16) && (imm<=15))
+		isimm5s=1;
+	if((imm>=-32) && (imm<=31))
+		isimm6s=1;
+	if((imm>=-31) && (imm<=30))
+		isimm6sb=1;
+
+//	if(!(ctx->has_rvzba&32))
+//		return(0);
 
 	opw1=-1; opw2=-1; opw3=-1; opw4=-1;
 	rlty=-1;
@@ -5611,13 +5636,34 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BREQ:
 	case BGBCC_SH_NMID_BREQL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+		
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x00002067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+		
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00000063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if((ctx->has_rvzib&1) && isimm5s)
+		{
+			opw1=0x00002063|((rn&31)<<15)|((imm&31)<<20);
+			rlty=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
+
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00000063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 	
 //		opw1=0x00000063|((rn&31)<<15)|((rm&31)<<20);
 //		opw1=0x00000063|((rn&31)<<15)|((rm&31)<<20);
@@ -5627,13 +5673,34 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRNE:
 	case BGBCC_SH_NMID_BRNEL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+		
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x02002067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00001063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if((ctx->has_rvzib&1) && isimm5s)
+		{
+			opw1=0x00003063|((rn&31)<<15)|((imm&31)<<20);
+			rlty=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
+
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00001063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 	
 //		opw1=0x00001063|((rn&31)<<15)|((rm&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5643,13 +5710,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRLT:
 	case BGBCC_SH_NMID_BRLTL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+		
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x04002067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00004063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00004063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00004063|((rn&31)<<15)|((rm&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5658,13 +5739,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRGT:
 	case BGBCC_SH_NMID_BRGTL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6sb &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x06002067|((rn&31)<<15)|(((imm-1)&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm+1, 4,
-			0x00005063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm+1, 4,
+				0x00005063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00004063|((rm&31)<<15)|((rn&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5674,13 +5769,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRLE:
 	case BGBCC_SH_NMID_BRLEL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6sb &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x04002067|((rn&31)<<15)|(((imm+1)&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm+1, 4,
-			0x00004063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm+1, 4,
+				0x00004063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00005063|((rm&31)<<15)|((rn&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5689,13 +5798,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRGE:
 	case BGBCC_SH_NMID_BRGEL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+		
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x06002067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00005063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00005063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00005063|((rn&31)<<15)|((rm&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5704,13 +5827,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRLTU:
 	case BGBCC_SH_NMID_BRLTUL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x00003067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00006063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00006063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00006063|((rn&31)<<15)|((rm&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5719,13 +5856,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRGTU:
 	case BGBCC_SH_NMID_BRGTUL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6sb &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x02002067|((rn&31)<<15)|(((imm-1)&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm+1, 4,
-			0x00007063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm+1, 4,
+				0x00007063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00006063|((rm&31)<<15)|((rn&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5734,13 +5885,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRGEU:
 	case BGBCC_SH_NMID_BRGEUL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x02003067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm, 4,
-			0x00007063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00007063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00007063|((rn&31)<<15)|((rm&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5749,13 +5914,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRLEU:
 	case BGBCC_SH_NMID_BRLEUL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6sb &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x02003067|((rn&31)<<15)|(((imm+1)&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
 
-		BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
-			ctx, rn, imm+1, 4,
-			0x00006063, 0, &opw1, &opw2);
-		rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		if(ctx->has_rvzba&32)
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm+1, 4,
+				0x00006063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00007063|((rm&31)<<15)|((rn&31)<<20);
 //		rlty=BGBCC_SH_RLC_RELW12_RVI;
@@ -5764,8 +5943,27 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRTSTQ:
 	case BGBCC_SH_NMID_BRTSTL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x04003067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
+
+		if((ctx->has_rvzba&32) && (ctx->has_rvzib&2))
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00002063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+			break;
+		}
 
 //		opw1=0x00007033|((rn&31)<<15)|((rm&31)<<20)|((rt&31)<<7);
 //		opw2=0x00000063|((rt&31)<<15)|(0<<20);
@@ -5775,8 +5973,26 @@ int BGBCC_JX2RV_TryEmitOpImmRegLbl(BGBCC_JX2_Context *ctx,
 	case BGBCC_SH_NMID_BRTSTNQ:
 	case BGBCC_SH_NMID_BRTSTNL:
 		if(!BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))		break;
+
+		if((ctx->has_rvzib&4) &&
+			isimm6s &&
+			BGBCC_JX2_EmitCheckAutoLabelNear8(ctx, lbl, nmid))
+		{
+			opw1=0x06003067|((rn&31)<<15)|((imm&63)<<26);
+			rlty=BGBCC_SH_RLC_RELW9_RVI;
+			break;
+		}
+
 		if(!BGBCC_JX2_EmitCheckAutoLabelNear12B(ctx, lbl, nmid))
 			break;
+
+		if((ctx->has_rvzba&32) && (ctx->has_rvzib&2))
+		{
+			BGBCC_JX2RV_TryEncJumboSubOpXRegImmRoXReg(
+				ctx, rn, imm, 4,
+				0x00003063, 0, &opw1, &opw2);
+			rlty2=BGBCC_SH_RLC_RELW12_RVI;
+		}
 
 //		opw1=0x00007033|((rn&31)<<15)|((rm&31)<<20)|((rt&31)<<7);
 //		opw2=0x00001063|((rt&31)<<15)|(0<<20);

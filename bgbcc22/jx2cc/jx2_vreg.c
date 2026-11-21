@@ -2558,6 +2558,13 @@ int BGBCC_JX2C_EmitJCmpVRegVReg(
 			type, sreg, treg, cmp, lbl));
 	}
 
+	if(BGBCC_CCXL_TypeFunctionP(ctx, type) &&
+		(ctx->arch_sizeof_ptr==8))
+	{
+		return(BGBCC_JX2C_EmitJCmpVRegVRegQLong(ctx, sctx,
+			type, sreg, treg, cmp, lbl));
+	}
+
 	if(BGBCC_CCXL_TypeFloatP(ctx, type) ||
 		BGBCC_CCXL_TypeDoubleP(ctx, type) ||
 		BGBCC_CCXL_TypeFloat16P(ctx, type))
@@ -2914,6 +2921,13 @@ int BGBCC_JX2C_EmitJCmpVRegZero(
 	if(BGBCC_CCXL_TypeSgInt128P(ctx, type))
 	{
 		BGBCC_CCXL_GetRegForInt128Value(ctx, &treg, 0, 0);
+		return(BGBCC_JX2C_EmitJCmpVRegVReg(ctx, sctx,
+			type, sreg, treg, cmp, lbl));
+	}
+
+	if(BGBCC_CCXL_TypeFunctionP(ctx, type))
+	{
+		BGBCC_CCXL_GetRegForLongValue(ctx, &treg, 0);
 		return(BGBCC_JX2C_EmitJCmpVRegVReg(ctx, sctx,
 			type, sreg, treg, cmp, lbl));
 	}

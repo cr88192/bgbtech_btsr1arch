@@ -2326,17 +2326,18 @@ ccxl_status BGBCC_JX2C_FlattenImagePECOFF(BGBCC_TransState *ctx,
 	lpg=-1; szrlc=0; nrlce=0;
 	for(i=0; i<sctx->nrlc; i++)
 	{
-		if(	(sctx->rlc_ty[i]!=BGBCC_SH_RLC_ABS16) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_ABS32) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_ABS64) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_ABS96) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_SECTOKEN) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_PBO24_BJX) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_PBO32_BJX) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_TBR24_BJX) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_TBR12_BJX) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_ABS48_BJX) &&
-			(sctx->rlc_ty[i]!=BGBCC_SH_RLC_TRIPWIRE_BJX))
+		j=sctx->rlc_ty[i];
+		if(	(j!=BGBCC_SH_RLC_ABS16) &&
+			(j!=BGBCC_SH_RLC_ABS32) &&
+			(j!=BGBCC_SH_RLC_ABS64) &&
+			(j!=BGBCC_SH_RLC_ABS96) &&
+			(j!=BGBCC_SH_RLC_SECTOKEN) &&
+			(j!=BGBCC_SH_RLC_PBO24_BJX) &&
+			(j!=BGBCC_SH_RLC_PBO32_BJX) &&
+			(j!=BGBCC_SH_RLC_TBR24_BJX) &&
+			(j!=BGBCC_SH_RLC_TBR12_BJX) &&
+			(j!=BGBCC_SH_RLC_ABS48_BJX) &&
+			(j!=BGBCC_SH_RLC_TRIPWIRE_BJX))
 				continue;
 			
 		j=sctx->rlc_sec[i];

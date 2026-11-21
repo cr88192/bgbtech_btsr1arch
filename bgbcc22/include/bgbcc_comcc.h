@@ -189,6 +189,7 @@ byte has_jcmp;		//Has Compare+Branch
 
 byte has_rvzba;		//Has RV BitManip
 byte has_bitmov;	//Has BITMOV
+byte has_rvzib;		//Has Branch-Immed 2
 
 byte abi_fpstrict;	//FPU IEEE control
 
@@ -535,6 +536,13 @@ int stat_size_prolog;
 int stat_size_epilog;
 int stat_size_body;
 int stat_size_cnt;
+
+int stat_tot_ngbl;
+int stat_tot_szgbl;
+int stat_tot_ngbl_dat;
+int stat_tot_ngbl_bss;
+int stat_tot_szgbl_dat;
+int stat_tot_szgbl_bss;
 
 int ref_patchzone;
 int nsz_patchzone;
