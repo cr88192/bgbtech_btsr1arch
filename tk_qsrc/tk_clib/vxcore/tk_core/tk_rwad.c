@@ -252,8 +252,8 @@ byte *TKPE_UnpackL4(byte *ct, byte *ibuf, int isz)
 	return(ct);
 }
 
-#ifndef __BJX2__
-// #if 1
+// #ifndef __BJX2__
+#if 1
 int TKPE_DecodeBufferRP2(
 	byte *ibuf, byte *obuf, int ibsz, int obsz)
 {
@@ -323,7 +323,23 @@ int TKPE_DecodeBufferRP2(
 		}else
 			if(!(t0&0x10))
 		{
-			__debugbreak();
+//			__debugbreak();
+
+#if 1
+			if(t0&0x100)
+			{
+				rl=(t0>> 5)&7;
+				l=((t0>> 9)&255)+68;
+				d=((t0>>17)&127)+1;
+				cs+=3;
+			}else
+			{
+				rl=(t0>> 5)&7;
+				l=((t0>> 9)&15)+11;
+				d=((t0>>13)& 7)+1;
+				cs+=2;
+			}
+#endif
 
 #if 0
 			/* Long Match */
@@ -362,6 +378,29 @@ int TKPE_DecodeBufferRP2(
 			ct+=rl;
 			continue;
 		}else
+			if(!(t0&0x80))
+		{
+			if(t0&0x100)
+			{
+				rl=(t0>>9)&7;
+				l=((t0>>12)&16383)+4;
+				d=(t0>>26)&0x3FFFFF;
+				cs+=6;
+			}else
+			{
+				rl=0;
+				l=((t0>> 9)&127)+4;
+				d=1;
+				cs+=2;
+			}
+		}else
+			if(!(t0&0x0100))
+		{
+			rl=(t0>>9)&7;
+			l=((t0>>12)&63)+4;
+			d=(t0>>18)&0x3FFFFF;
+			cs+=5;
+		}else
 		{
 			__debugbreak();
 		}
@@ -378,8 +417,8 @@ int TKPE_DecodeBufferRP2(
 }
 #endif
 
-#ifdef __BJX2__
-// #if 0
+// #ifdef __BJX2__
+#if 0
 int TKPE_DecodeBufferRP2(
 	byte *ibuf, byte *obuf, int ibsz, int obsz);
 

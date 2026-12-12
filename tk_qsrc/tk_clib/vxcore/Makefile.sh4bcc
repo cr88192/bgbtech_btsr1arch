@@ -32,6 +32,7 @@ TK_LDFL64_DLL= -L. -lcdll -fwex3w -fwexj -fptropt0
 TK_LDFL96= -L. -lvxcore96 -fwex3w -fwexj -fptropt0 $(TK_LDEXTFS)
 
 TK_LDFL64_X3RV= -L. -lvxcore64 -mXG3RV -fptropt0
+TK_LDFL64_DLL_X3RV= -L. -lcdll -mXG3RV -fptropt0
 
 TOOLPATH=
 
@@ -72,6 +73,7 @@ SRCS_CLIB = \
 	pdpc201/__memmgr.c \
 	pdpc201/stdlibext.c \
 	pdpc201/btshx_supa.c \
+	pdpc201/btshx_supdll.c \
 	pdpc201/btshx_softfpu.c \
 	pdpc201/btshx_softqfp.c \
 	pdpc201/btshx_fpusup.c \
@@ -86,6 +88,7 @@ SRCS_CLIB = \
 	pdpc201/bt_readdir.c \
 	pdpc201/bt_dlfcn.c \
 	pdpc201/bt_libcgpa.c \
+	pdpc201/bt_htonl.c \
 	\
 	tk_core/tk_bdev_spi.c \
 	tk_core/tk_bdev_vfb.c \
@@ -244,7 +247,7 @@ libs: libs2 libvxcore.ril libvxcore64.ril libvxcore96.ril \
 	libvxcore64.rv64.ril
 
 bins: tkshell.sys tkshdll.dll \
-	tkshell_x3rv.sys
+	tkshell_x3rv.sys tkshdll_x3rv.dll
 	# tkshell_rbd.sys # tkshell96.sys
 
 apps: bins FORCE
@@ -264,12 +267,12 @@ libvxcore_bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2)
 	$(CC) -o libvxcore_bjx2.ril vxcore_multi.c $(SRCS_ASM) $(SRCS_BS2) $(COPTS64)
 
 
-libvxcore64.rv64.ril: $(SRCS_CLIB) $(SRCS_ASM_RV) $(SRCS_BS2)
+libvxcore64.rv64.ril: $(SRCS_CLIB) $(SRCS_ASM_RV) $(SRCS_BS2) vxcore_multi.c
 	$(CC) -o libvxcore64.rv64.ril vxcore_multi.c \
 		$(SRCS_ASM_RV) $(SRCS_BS2) $(COPTS64_X3RV)
 
 
-libc.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2)
+libc.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2) libc_multi.c
 	$(CC) -o libc.bjx2.ril libc_multi.c $(SRCS_ASM) $(COPTS64) \
 		-D__USRONLY__
 
@@ -277,11 +280,11 @@ libm.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2)
 	$(CC) -o libm.bjx2.ril libm_multi.c $(COPTS64) \
 		-D__USRONLY__
 
-libdl.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2)
+libdl.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2) libdl_multi.c
 	$(CC) -o libdl.bjx2.ril libdl_multi.c $(COPTS64) \
 		-D__USRONLY__
 
-libcdll.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM_DLL)
+libcdll.bjx2.ril: $(SRCS_CLIB) $(SRCS_ASM_DLL) libcdll_multi.c
 	$(CC) -o libcdll.bjx2.ril libcdll_multi.c $(SRCS_ASM_DLL) $(COPTS64) \
 		-D__USRONLY__
 
@@ -295,7 +298,7 @@ libtkwui.bjx2.ril: $(SRCS_TKWUI) $(TKRA_SRCS)
 	$(CC) -o libtkwui.bjx2.ril tk_wui/tkwui_multi.c $(COPTS64)
 
 
-libc.rv64.ril: $(SRCS_CLIB)
+libc.rv64.ril: $(SRCS_CLIB) libc_multi.c
 	$(CC) -o libc.rv64.ril libc_multi.c $(COPTS64RV) \
 		-D__USRONLY__
 
@@ -303,11 +306,11 @@ libm.rv64.ril: $(SRCS_CLIB) $(SRCS_ASM) $(SRCS_BS2) $(SRCS_ASM_2)
 	$(CC) -o libm.rv64.ril libm_multi.c $(COPTS64RV) \
 		-D__USRONLY__
 
-libdl.rv64.ril: $(SRCS_CLIB)
+libdl.rv64.ril: $(SRCS_CLIB) libdl_multi.c
 	$(CC) -o libdl.rv64.ril libdl_multi.c $(COPTS64RV) \
 		-D__USRONLY__
 
-libcdll.rv64.ril: $(SRCS_CLIB)
+libcdll.rv64.ril: $(SRCS_CLIB) libcdll_multi.c
 	$(CC) -o libcdll.rv64.ril libcdll_multi.c $(COPTS64RV) \
 		-D__USRONLY__
 
@@ -338,6 +341,12 @@ tkshdll.dll: $(SRCS_TKSH) $(SRCS_TKSH_BS2) \
 	$(CC) -o tkshdll.dll tkshdll_multi.c $(SRCS_TKSH_BS2) \
 		tkshell.wdef \
 		$(COPTS64) $(TK_LDFL64_DLL)
+
+tkshdll_x3rv.dll: $(SRCS_TKSH) $(SRCS_TKSH_BS2) \
+		$(SRCS_CLIB) $(SRCS_TKGDI) $(TKRA_SRCS)
+	$(CC) -o tkshdll_x3rv.dll tkshdll_multi.c $(SRCS_TKSH_BS2) \
+		tkshell.wdef \
+		$(COPTS64_X3RV) $(TK_LDFL64_DLL_X3RV)
 
 tkshell_rbd.sys: $(SRCS_TKSH) $(SRCS_TKSH_BS2)
 	$(CC) -o tkshell_rbd.sys tkshell_multi.c  $(SRCS_TKSH_BS2) \

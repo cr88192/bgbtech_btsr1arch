@@ -731,7 +731,7 @@ __va64_arg_x.L0:
 
 #endif
 
-#ifdef __RISCV__
+#if defined(__RISCV__) || defined(__XG3__)
 
 __asm {
 
@@ -830,7 +830,9 @@ _arch_gettbr:
 	mov		r4, r10
 	rts
 	nop
+};
 
+__asm {
 .extern fegetenv
 .extern fesetenv
 
@@ -844,7 +846,9 @@ __fpu_setstrict:
 	mov.q	(sp, 8), x1
 	add		16, sp
 	rts
+};
 
+__asm {
 .global __fpu_frcp
 __fpu_frcp:
 	mov		0x7FE00000, x14

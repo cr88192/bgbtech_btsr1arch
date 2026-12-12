@@ -3048,6 +3048,17 @@ int BGBCC_JX2RV_TryEmitOpRegStRegDisp(
 #endif
 		break;
 
+	case BGBCC_SH_NMID_MOVQ_DISP24:
+		if(	BGBCC_JX2RV_CheckRegIsGPR(ctx, rm) &&
+			BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))
+		{
+			opw1=0x00000037|(5<< 7)|(((disp>>12)+((disp>>11)&1))<<12);
+			opw2=0x00000033|(5<< 7)|(5<<15)|((rn&31)<<20);
+			opw3=0x00003023|(5<<15)|((rm&31)<<20)|dispm;
+			break;
+		}
+		break;
+
 	case BGBCC_SH_NMID_MOVX2:
 	case BGBCC_SH_NMID_MOVX_ST:
 		if(rm&1)
@@ -3319,6 +3330,17 @@ int BGBCC_JX2RV_TryEmitOpLdRegDispReg(BGBCC_JX2_Context *ctx,
 //		opw1=0x00003003|((rn&31)<<7)|((rm&31)<<15)|(imm12<<20);
 #endif
 		break;
+
+	case BGBCC_SH_NMID_MOVQ_DISP24:
+		if(	BGBCC_JX2RV_CheckRegIsGPR(ctx, rm) &&
+			BGBCC_JX2RV_CheckRegIsGPR(ctx, rn))
+		{
+			opw1=0x00000037|(5<< 7)|(((disp>>12)+((imm12>>11)&1))<<12);
+			opw2=0x00000033|(5<< 7)|(5<<15)|((rm&31)<<20);
+			opw3=0x00003003|(5<<15)|((rn&31)<<7)|(imm12<<20);
+		}
+		break;
+
 
 	case BGBCC_SH_NMID_MOVUB:
 		if(BGBCC_JX2RV_TryEncJumbo96OpXRegImm12XReg(

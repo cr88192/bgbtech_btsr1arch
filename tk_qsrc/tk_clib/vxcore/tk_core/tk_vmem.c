@@ -1310,8 +1310,8 @@ tk_vmem_do_ldtlb:
 	NOP
 	NOP
 
-	MOV		-1, R12
-	INVIC	R12
+//	MOV		-1, R12
+//	INVIC	R12
 
 	NOP
 	NOP

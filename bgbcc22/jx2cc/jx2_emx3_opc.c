@@ -4019,6 +4019,15 @@ int BGBCC_JX2X3_TryEmitOpRegStRegDisp(
 				break;
 		break;
 
+	case BGBCC_SH_NMID_MOVQ_DISP24:
+		if(!(disp&7))
+		{
+			if(BGBCC_JX2X3_CheckEncodeRIRJ_Imm10I(ctx,
+				0x00003006U, rn, disp>>3, rm, &opw1, &opw2, &opw3)>0)
+					break;
+		}
+		break;
+
 	case BGBCC_SH_NMID_MOVX2:
 		if(rm&1)
 			break;
@@ -4310,6 +4319,15 @@ int BGBCC_JX2X3_TryEmitOpLdRegDispReg(BGBCC_JX2_Context *ctx,
 		if(BGBCC_JX2X3_CheckEncodeRIRJ_Disp10s(ctx,
 			0x0000B006U, rm, disp, 3, rn, &opw1, &opw2)>0)
 				break;
+		break;
+
+	case BGBCC_SH_NMID_MOVQ_DISP24:
+		if(!(disp&7))
+		{
+			if(BGBCC_JX2X3_CheckEncodeRIRJ_Imm10I(ctx,
+				0x0000B006U, rm, disp>>3, rn, &opw1, &opw2, &opw3)>0)
+					break;
+		}
 		break;
 
 	case BGBCC_SH_NMID_MOVX2:

@@ -312,245 +312,6 @@ int tk_img_gen9to8()
 	}
 }
 
-#if 0
-int tk_img_rgb15to8norm(int va)
-{
-	int cr, cg, cb, cy, cm;
-	int v, d, bi, bd, bi2, bd2, d2;
-	int k0, k1, j0, j1;
-	int i, j, k;
-	
-	cr=(va>>10)&31;
-	cg=(va>> 5)&31;
-	cb=(va>> 0)&31;
-
-	cy=cg;
-	cm=cg;
-	if(cr>cy)
-		cy=cr;
-	if(cb>cy)
-		cy=cb;
-
-	if(cr<cm)
-		cm=cr;
-	if(cb<cm)
-		cm=cb;
-	
-	if(!cy)
-		return(0);
-	
-	if(cm<((cy*3)>>3))
-	{
-		k0=0; k1=0;
-
-		j=(cy*4)>>3;
-		if(cr>j)
-			k0|=4;
-		if(cg>j)
-			k0|=2;
-		if(cb>j)
-			k0|=1;
-
-		j=(cy*6)>>3;
-		if(cr>j)
-			k1|=4;
-		if(cg>j)
-			k1|=2;
-		if(cb>j)
-			k1|=1;
-
-		if((k0==0) || (k0==7))
-			k0=0;
-		if((k1==0) || (k1==7))
-			k1=0;
-
-		j0=cy>>1;
-		j1=(cy+1)>>1;
-		if(j1>15)
-			j1=15;
-		if(k0!=k1)
-			j1=j0;
-		bi=(k0<<4)|j0;
-		bi2=(k1<<4)|j1;
-	}else if(cm>=((cy*15)>>4))
-	{
-		j0=cy>>1;
-		j1=(cy+1)>>1;
-		if(j1>15)
-			j1=15;
-		bi=0x00|j0;
-		bi2=0x00|j1;
-	}else
-		if(cm>=((cy*6)>>3))
-	{
-		if(cm==cr)
-			k=0xF0;
-		if(cm==cg)
-			k=0x70;
-		if(cm==cb)
-			k=0x80;
-
-		j0=cy>>1;
-		j1=(cy+1)>>1;
-		if(j1>15)
-			j1=15;
-
-		bi=k|j0;
-		bi2=k|j1;
-	}else
-	{
-		k0=8; k1=8;
-
-		j=(cy*11)>>4;
-		if(cr>j)
-			k0|=4;
-		if(cg>j)
-			k0|=2;
-		if(cb>j)
-			k0|=1;
-
-		j=(cy*13)>>4;
-		if(cr>j)
-			k1|=4;
-		if(cg>j)
-			k1|=2;
-		if(cb>j)
-			k1|=1;
-
-		if((k0==8) || (k0==15))
-			k0=0;
-		if((k1==8) || (k1==15))
-			k1=0;
-
-		j0=cy>>1;
-		j1=(cy+1)>>1;
-		if(j1>15)
-			j1=15;
-
-		if(k0!=k1)
-			j1=j0;
-		bi=(k0<<4)|j0;
-		bi2=(k1<<4)|j1;
-	}
-	
-	return(bi|(bi2<<8));
-}
-#endif
-
-#if 0
-int tk_img_rgb15to8norm(int va)
-{
-	int cr, cg, cb, cy;
-	int v, d, bi, bd, bi2, bd2, d2;
-	int i, j, k;
-	
-	cr=(va>>10)&31;
-	cg=(va>> 5)&31;
-	cb=(va>> 0)&31;
-
-	cy=cg;
-	if(cr>cy)
-		cy=cr;
-	if(cb>cy)
-		cy=cb;
-	
-	if(!cy)
-		return(0);
-	
-	bi=0; bd=999999;
-	bi2=0; bd2=999999;
-	for(i=0; i<16; i++)
-	{
-		k=(cy+1)>>1;
-		if(k>15)k=15;
-//		j=(i<<4)|(cy>>1);
-		j=(i<<4)|k;
-		d=tk_img_rgb15dist(va, tk_img_d8to15tab[j]);
-
-#if 1
-		k=j-1;
-		d2=tk_img_rgb15dist(va, tk_img_d8to15tab[k]);
-		if(d2<d)
-			{ j=k; d=d2; }
-
-		k=j+1;
-		d2=tk_img_rgb15dist(va, tk_img_d8to15tab[k]);
-		if(d2<d)
-			{ j=k; d=d2; }
-#endif
-
-		if(d<bd)
-			{ bi2=bi; bd2=bd; bi=j; bd=d; }
-		else if(d<bd2)
-			{ bi2=j; bd2=d; }
-	}
-
-	if(((bd2*3)/8)>bd)
-	{
-		bi2=bi;
-
-#if 1
-		k=bi-1;
-		d=tk_img_rgb15dist(va, tk_img_d8to15tab[k]);
-		if(d<bd2)
-			{ bi2=k; bd2=d; }
-
-		k=bi+1;
-		d=tk_img_rgb15dist(va, tk_img_d8to15tab[k]);
-		if(d<bd2)
-			{ bi2=k; bd2=d; }
-
-		if(((bd2*3)/8)>bd)
-		{
-			bi2=bi;
-		}
-#endif
-
-//		return(bi|(bi<<8));
-	}
-	return(bi|(bi2<<8));
-}
-#endif
-
-#if 0
-int tk_img_rgb15to8norm(int va)
-{
-	int cr, cg, cb, cy;
-	int v, d, bi, bd, bi2, bd2, d2;
-	int i, j, k;
-	
-	cr=(va>>10)&31;
-	cg=(va>> 5)&31;
-	cb=(va>> 0)&31;
-
-	cy=cg;
-	if(cr>cy)
-		cy=cr;
-	if(cb>cy)
-		cy=cb;
-	
-	if(!cy)
-		return(0);
-	
-	bi=0; bd=999999;
-	bi2=0; bd2=999999;
-
-	for(i=0; i<256; i++)
-	{
-		d=tk_img_rgb15dist(va, tk_img_d8to15tab[i]);
-
-		if(d<bd)
-			{ bi2=bi; bd2=bd; bi=i; bd=d; }
-		else if(d<bd2)
-			{ bi2=i; bd2=d; }
-	}
-
-	if(((bd2*3)/8)>bd)
-		{ bi2=bi; }
-	return(bi|(bi2<<8));
-}
-#endif
-
 #if 1
 short tk_img_d8to15tab_hash[64];
 short tk_img_d8to15tab_nxt[256];
@@ -707,34 +468,6 @@ int tk_img_gen15to8()
 		tk_img_d15to8tab1=tab+32768;
 	}
 
-#if 0
-	dtab=tk_malloc(65536*2);
-	memset(dtab, 0xFF, 65536*2);
-
-	for(i=0; i<256; i++)
-	{
-		tk_img_gen15to8_splat(
-			tk_img_d15to8tab0,
-			tk_img_d15to8tab1,
-			dtab+0, dtab+32768,
-			tk_img_d8to15tab[i], i);
-	}
-
-#if 1
-	for(i=0; i<32768; i++)
-	{
-		j=dtab[i];
-		if(j!=0xFFFF)
-			continue;
-		j=tk_img_rgb15to8norm(i);
-		tk_img_d15to8tab0[i]=(j   )&0xFF;
-		tk_img_d15to8tab1[i]=(j>>8)&0xFF;
-	}
-#endif
-	
-	tk_free(dtab);
-#endif
-
 #if 1
 	for(i=0; i<32768; i++)
 	{
@@ -843,83 +576,6 @@ int tk_img_gen11to8()
 }
 #endif
 
-#if 0
-int tk_img_gen15to8()
-{
-	static byte tab3to9lo[8]=
-	{	0x00, 0x01, 0x08, 0x09,
-		0x40, 0x41, 0x48, 0x49	};
-	int c;
-	int bi, bd, bi2, bd2, d;
-	int i, j, k;
-
-	tk_img_gen9to8();
-
-	for(i=0; i<32768; i++)
-	{
-		c=tk_img_rgb15to9a(i);
-		c&=0x1B6;
-
-		bi=0; bd=999999;
-		bi2=0; bd2=999999;
-		for(j=0; j<8; j++)
-		{
-			k=c|tab3to9lo[j];
-			k=tk_img_d9to8tab[k];
-			d=tk_img_rgb15dist(i, tk_img_d8to15tab[k]);
-			if(d<bd)
-				{ bi2=bi; bd2=bd; bi=k; bd=d; }
-			else if(d<bd2)
-				{ bi2=k; bd2=d; }
-		}
-//		if(((bd2*7)/8)>bd)
-//		if(((bd2*5)/8)>bd)
-		if(((bd2*3)/8)>bd)
-		{
-			tk_img_d15to8tab0[i]=bi;
-			tk_img_d15to8tab1[i]=bi;
-		}else
-		{
-			tk_img_d15to8tab0[i]=bi;
-			tk_img_d15to8tab1[i]=bi2;
-		}
-	}
-}
-#endif
-
-#if 0
-int tk_img_gen15to8()
-{
-	int bi, bd, bi2, bd2, d;
-	int i, j, k;
-	
-	for(i=0; i<32768; i++)
-	{
-		bi=0; bd=999999;
-		bi2=0; bd2=999999;
-		for(j=0; j<256; j++)
-		{
-			d=tk_img_rgb15dist(i, tk_img_d8to15tab[j]);
-			if(d<bd)
-				{ bi2=bi; bd2=bd; bi=j; bd=d; }
-			else if(d<bd2)
-				{ bi2=j; bd2=d; }
-		}
-//		if(((bd2*7)/8)>bd)
-//		if(((bd2*5)/8)>bd)
-		if(((bd2*3)/8)>bd)
-		{
-			tk_img_d15to8tab0[i]=bi;
-			tk_img_d15to8tab1[i]=bi;
-		}else
-		{
-			tk_img_d15to8tab0[i]=bi;
-			tk_img_d15to8tab1[i]=bi2;
-		}
-	}
-}
-#endif
-
 int tk_img_gen15to8_bmp(byte *bmp)
 {
 	TKGDI_BITMAPINFOHEADER *bmi;
@@ -949,8 +605,6 @@ int tk_img_gen15to8_bmp(byte *bmp)
 	{
 		tk_printf("tk_img_gen15to8_bmp: Sig Fail\n");
 		return(-1);
-//		pal=bmp+0xE+40;
-//		dat=bmp+(*(int *)(bmp+2));
 	}
 
 	if(!tk_img_d15to8tab0)
@@ -958,13 +612,6 @@ int tk_img_gen15to8_bmp(byte *bmp)
 		tab=tk_malloc(65536);
 		tk_img_d15to8tab0=tab+0;
 		tk_img_d15to8tab1=tab+32768;
-
-//		dtab=tk_malloc(65536*2);
-//		memset(dtab, 0xFF, 65536*2);
-
-//		tk_img_d15to8tab0=dat+0;
-//		tk_img_d15to8tab1=dat+32768;
-//		tk_img_d15to8tab1=dat+0;
 	}
 
 	for(i=0; i<256; i++)
@@ -990,12 +637,6 @@ int tk_img_gen15to8_bmp(byte *bmp)
 		memcpy(tk_img_d15to8tab1, dat+32768, 32768);
 //		memcpy(tk_img_d15to8tab1, dat+0, 32768);
 	}
-
-//	for(i=0; i<128; i++)
-//	{
-//		memcpy(tk_img_d15to8tab0+(i*256), dat+(127-i)*256, 256);
-//		memcpy(tk_img_d15to8tab1+(i*256), dat+(255-i)*256, 256);
-//	}
 
 	return(0);
 }
@@ -1041,19 +682,13 @@ int tk_img_SetupPal8()
 	{
 		tk_printf("tk_img_SetupPal8: Pal BMP\n");
 		tk_img_gen15to8_bmp(paldith);
-
-//		tk_img_rgb15to8norm_dohash();
-//		tk_img_gen15to8();
-//		tk_img_gen11to8();
 		tk_img_gen10to8();
 	}else
 	{
 		tk_printf("tk_img_SetupPal8: Gen Pal\n");
-//		tk_img_genpal1();
 		tk_img_genpal2();
 		tk_img_rgb15to8norm_dohash();
 		tk_img_gen15to8();
-//		tk_img_gen11to8();
 		tk_img_gen10to8();
 	}
 	
@@ -1082,8 +717,6 @@ u32 tk_img_Repack4xRGB555toPal8a(u64 v)
 	u32 p0, p1, p2, p3;
 	u32 a0, a1, a2, a3;
 	u32 b0, b1, b2, b3;
-//	u32 c0, c1, c2, c3;
-//	u32 d0, d1, d2, d3;
 	u32 v1;
 
 #if 1
@@ -1091,32 +724,6 @@ u32 tk_img_Repack4xRGB555toPal8a(u64 v)
 	p1=tk_img_d15to8tab1[(v>>16)&0x7FFF];
 	p2=tk_img_d15to8tab0[(v>>32)&0x7FFF];
 	p3=tk_img_d15to8tab1[(v>>48)&0x7FFF];
-#endif
-
-#if 0
-	p0=(v>> 0);	p1=(v>>16);
-	p2=(v>>32);	p3=(v>>48);
-//	p0=((p0&0x03FC)<<1)|((p0>>12)&7);
-//	p1=((p1&0x03FC)<<1)|((p1>>12)&7);
-//	p2=((p2&0x03FC)<<1)|((p2>>12)&7);
-//	p3=((p3&0x03FC)<<1)|((p3>>12)&7);
-
-	v1=0x03FC;
-	a0=p0&v1;	a1=p1&v1;
-	a2=p2&v1;	a3=p3&v1;
-	b0=p0>>12;	b1=p1>>12;
-	b2=p2>>12;	b3=p3>>12;
-	a0=(a0<<1);	a1=(a1<<1);
-	a2=(a2<<1);	a3=(a3<<1);
-	b0=b0&7;	b1=b1&7;
-	b2=b2&7;	b3=b3&7;
-	p0=a0|b0;	p1=a1|b1;
-	p2=a2|b2;	p3=a3|b3;
-
-	p0=tk_img_d11to8tab0[p0];
-	p1=tk_img_d11to8tab1[p1];
-	p2=tk_img_d11to8tab0[p2];
-	p3=tk_img_d11to8tab1[p3];
 #endif
 
 	v1=p0|(p1<<8)|(p2<<16)|(p3<<24);
@@ -1128,8 +735,6 @@ u32 tk_img_Repack4xRGB555toPal8b(u64 v)
 	u32 p0, p1, p2, p3;
 	u32 a0, a1, a2, a3;
 	u32 b0, b1, b2, b3;
-//	u32 c0, c1, c2, c3;
-//	u32 d0, d1, d2, d3;
 	u32 v1;
 
 #if 1	
@@ -1139,60 +744,9 @@ u32 tk_img_Repack4xRGB555toPal8b(u64 v)
 	p3=tk_img_d15to8tab0[(v>>48)&0x7FFF];
 #endif
 
-#if 0
-	p0=(v>> 0);	p1=(v>>16);
-	p2=(v>>32);	p3=(v>>48);
-
-//	p0=((p0&0x03FC)<<1)|((p0>>12)&7);
-//	p1=((p1&0x03FC)<<1)|((p1>>12)&7);
-//	p2=((p2&0x03FC)<<1)|((p2>>12)&7);
-//	p3=((p3&0x03FC)<<1)|((p3>>12)&7);
-
-	v1=0x03FC;
-	a0=p0&v1;	a1=p1&v1;
-	a2=p2&v1;	a3=p3&v1;
-	b0=p0>>12;	b1=p1>>12;
-	b2=p2>>12;	b3=p3>>12;
-	a0=(a0<<1);	a1=(a1<<1);
-	a2=(a2<<1);	a3=(a3<<1);
-	b0=b0&7;	b1=b1&7;
-	b2=b2&7;	b3=b3&7;
-	p0=a0|b0;	p1=a1|b1;
-	p2=a2|b2;	p3=a3|b3;
-
-	p0=tk_img_d11to8tab1[p0];
-	p1=tk_img_d11to8tab0[p1];
-	p2=tk_img_d11to8tab1[p2];
-	p3=tk_img_d11to8tab0[p3];
-#endif
-
 	v1=p0|(p1<<8)|(p2<<16)|(p3<<24);
 	return(v1);
 }
-
-#endif
-
-// #ifdef __BJX2__
-#if 0
-
-u64 tk_img_Repack8xRGB555toPal8abI(u64 va, u64 vb);
-
-__asm {
-.global tk_img_Repack8xRGB555toPal8abI
-tk_img_Repack8xRGB555toPal8abI:
-	mov			0x0000800000008000, r16
-//	shld.q		r16, 16, r17
-
-//	xor			r4, r16, r18
-//	xor			r5, r17, r19
-
-	xor			r4, r16, r18	|	xor			r5, r16, r19
-
-	rgb5pcki8	r18, r6
-	rgb5pcki8	r19, r7
-	movlld		r7, r6, r2
-	rts
-};
 
 #endif
 
@@ -1204,84 +758,6 @@ u64 tk_img_Repack8xRGB555toPal8abI(u64 va, u64 vb);
 __asm {
 .global tk_img_Repack8xRGB555toPal8abI
 tk_img_Repack8xRGB555toPal8abI:
-
-#if 0
-.ifarch has_bitmov
-	mov			0x0000800000008000, r16
-	mov.q		tk_img_d15to8tab0, r19
-	shld.q		r16, 16, r17
-	mov			0, r18
-
-	xor			r4, r16, r4
-	xor			r5, r17, r5
-
-	bitmov		r4, r18, 0x100000, r20
-	bitmov		r4, r18, 0x1000F0, r21
-	movu.b		(r19, r20), r20
-	bitmov		r4, r18, 0x1000E0, r22
-	movu.b		(r19, r21), r21
-	bitmov		r4, r18, 0x1000D0, r23
-	movu.b		(r19, r22), r22
-	bitmov		r20, r6, 0x080000, r6
-	movu.b		(r19, r23), r23
-	bitmov		r21, r6, 0x100808, r6
-
-	bitmov		r22, r6, 0x181010, r6
-	bitmov		r5, r18, 0x100000, r20
-	bitmov		r23, r6, 0x201818, r6
-	bitmov		r5, r18, 0x1000F0, r21
-	movu.b		(r19, r20), r20
-	bitmov		r5, r18, 0x1000E0, r22
-	movu.b		(r19, r21), r21
-	bitmov		r5, r18, 0x1000D0, r23
-	movu.b		(r19, r22), r22
-	bitmov		r20, r7, 0x080000, r7
-	movu.b		(r19, r23), r23
-	bitmov		r21, r7, 0x100808, r7
-	bitmov		r22, r7, 0x181010, r7
-	bitmov		r23, r7, 0x201818, r7
-
-	movlld		r7, r6, r2
-	rts
-.endif
-#endif
-
-#if 0
-.ifarch has_bitmov
-	mov			tk_img_d13to8tab_sh, r19
-	mov			0, r18
-
-	rgb5sh3		r4, r17
-	bitmov		r17, r18, 0x0D00FE, r20
-	bitmov		r17, r18, 0x0D00EE, r21
-	movu.b		(r19, r20), r20
-	bitmov		r17, r18, 0x0D00DE, r22
-	movu.b		(r19, r21), r21
-	bitmov		r17, r18, 0x0D00CE, r23
-	movu.b		(r19, r22), r22
-	bitmov		r20, r6, 0x080000, r6
-	movu.b		(r19, r23), r23
-	bitmov		r21, r6, 0x100808, r6
-	rgb5sh3		r5, r17
-	bitmov		r22, r6, 0x181010, r6
-	bitmov		r17, r18, 0x0D00FE, r20
-	bitmov		r23, r6, 0x201818, r6
-	bitmov		r17, r18, 0x0D00EE, r21
-	movu.b		(r19, r20), r20
-	bitmov		r17, r18, 0x0D00DE, r22
-	movu.b		(r19, r21), r21
-	bitmov		r17, r18, 0x0D00CE, r23
-	movu.b		(r19, r22), r22
-	bitmov		r20, r7, 0x080000, r7
-	movu.b		(r19, r23), r23
-	bitmov		r21, r7, 0x100808, r7
-	bitmov		r22, r7, 0x181010, r7
-	bitmov		r23, r7, 0x201818, r7
-
-	movlld		r7, r6, r2
-	rts
-.endif
-#endif
 
 #if 1
 .ifarch has_bitmov
@@ -1387,25 +863,6 @@ u64 tk_img_Repack8xRGB555toPal8abG(u64 va, u64 vb)
 	u32 v0, v1;
 	u64 vc;
 
-#if 0
-	c0=tk_img_d15to8tab1[(va>> 0)&0x7FFF];
-	c1=tk_img_d15to8tab0[(va>>16)&0x7FFF];
-	c2=tk_img_d15to8tab1[(va>>32)&0x7FFF];
-	c3=tk_img_d15to8tab0[(va>>48)&0x7FFF];
-
-	d0=tk_img_d15to8tab0[(vb>> 0)&0x7FFF];
-	d1=tk_img_d15to8tab1[(vb>>16)&0x7FFF];
-	d2=tk_img_d15to8tab0[(vb>>32)&0x7FFF];
-	d3=tk_img_d15to8tab1[(vb>>48)&0x7FFF];
-
-	c1=c1<<8;	d1=d1<<8;
-	c2=c2<<16;	d2=d2<<16;
-	c3=c3<<24;	d3=d3<<24;
-	c0=c0|c1;	d0=d0|d1;
-	c2=c2|c3;	d2=d2|d3;
-	v0=c0|c2;	v1=d0|d2;
-#endif
-
 #if 1
 	v0=0x7FFF;
 	tab0=tk_img_d15to8tab0;
@@ -1429,53 +886,6 @@ u64 tk_img_Repack8xRGB555toPal8abG(u64 va, u64 vb)
 	c0=c0|c1;	d0=d0|d1;
 	c2=c2|c3;	d2=d2|d3;
 	v0=c0|c2;	v1=d0|d2;
-#endif
-
-#if 0
-	p0=(va>> 0);	p1=(va>>16);
-	p2=(va>>32);	p3=(va>>48);
-
-	tab0=tk_img_d11to8tab0;
-	tab1=tk_img_d11to8tab1;
-
-	v1=0x03FC;
-	a0=p0&v1;	a1=p1&v1;
-	a2=p2&v1;	a3=p3&v1;
-	b0=p0>>12;	b1=p1>>12;
-	b2=p2>>12;	b3=p3>>12;
-	a0=(a0<<1);	a1=(a1<<1);
-	a2=(a2<<1);	a3=(a3<<1);
-	b0=b0&7;	b1=b1&7;
-	b2=b2&7;	b3=b3&7;
-	c0=a0|b0;	c1=a1|b1;
-	c2=a2|b2;	c3=a3|b3;
-
-	p0=(vb>> 0);	p1=(vb>>16);
-	d0=tab0[c0];	d1=tab1[c1];
-	p2=(vb>>32);	p3=(vb>>48);
-	d2=tab0[c2];	d3=tab1[c3];
-
-	v1=0x03FC;
-	a0=p0&v1;	a1=p1&v1;
-	a2=p2&v1;	a3=p3&v1;
-	b0=p0>>12;	b1=p1>>12;
-	d1=d1<<8;
-	b2=p2>>12;	b3=p3>>12;
-	d2=d2<<16;	d3=d3<<24;
-	a0=(a0<<1);	a1=(a1<<1);
-	a2=(a2<<1);	a3=(a3<<1);
-	d0=d0|d1;	d2=d2|d3;
-	b0=b0&7;	b1=b1&7;
-	b2=b2&7;	b3=b3&7;
-	v0=d0|d2;
-	c0=a0|b0;	c1=a1|b1;
-	c2=a2|b2;	c3=a3|b3;
-
-	d0=tab1[c0];	d1=tab0[c1];
-	d2=tab1[c2];	d3=tab0[c3];
-	d1=d1<<8;	d2=d2<<16;	d3=d3<<24;
-	d0=d0|d1;	d2=d2|d3;
-	v1=d0|d2;
 #endif
 
 	vc=v0|(((u64)v1)<<32);
@@ -1502,11 +912,6 @@ u64 tk_img_Repack8xRGB555toPal8ab(u64 va, u64 vb)
 	if(tk_img_Repack8xRGB555toPal8ab_f)
 		return(tk_img_Repack8xRGB555toPal8ab_f(va, vb));
 	
-//	pa=tk_img_Repack8xRGB555toPal8abI(
-//		0x7FFF00007FFF0000LL, 0x00007FFF00007FFFLL);
-//	pb=tk_img_Repack8xRGB555toPal8abG(
-//		0x7FFF00007FFF0000LL, 0x00007FFF00007FFFLL);
-	
 	for(i=0; i<4; i++)
 	{
 		v=cpattab[i];
@@ -1517,10 +922,7 @@ u64 tk_img_Repack8xRGB555toPal8ab(u64 va, u64 vb)
 			break;
 	}
 	
-//	if(pa==pb)
 	if(1)
-//	if(0)
-//	if(i>=4)
 	{
 		tk_img_Repack8xRGB555toPal8ab_f=tk_img_Repack8xRGB555toPal8abI;
 		return(tk_img_Repack8xRGB555toPal8ab_f(va, vb));
@@ -1552,11 +954,6 @@ void TKGDI_BlitUpdate_ScanCopy(u16 *ics, u32 *ict, int blkn)
 	
 	for(i=0; i<blkn; i++)
 	{
-//		ct[0]=cs[  0];
-//		ct[1]=cs[ 80];
-//		ct[2]=cs[160];
-//		ct[3]=cs[240];
-
 		tv0=cs[  0];	tv1=cs[ 80];
 		tv2=cs[160];	tv3=cs[240];
 		ct[0]=tv0;		ct[1]=tv1;
@@ -1578,11 +975,6 @@ void TKGDI_BlitUpdate_ScanCopy_Flip(u16 *ics, u32 *ict, int blkn)
 	
 	for(i=0; i<blkn; i++)
 	{
-//		ct[3]=cs[  0];
-//		ct[2]=cs[ 80];
-//		ct[1]=cs[160];
-//		ct[0]=cs[240];
-
 		tv0=cs[  0];	tv1=cs[ 80];
 		tv2=cs[160];	tv3=cs[240];
 		ct[3]=tv0;		ct[2]=tv1;
@@ -1754,13 +1146,6 @@ void TKGDI_BlitUpdate_ScanCopyGen4p8b(u16 *ics,
 		v0=cs0[0];	v1=cs1[0];
 		v2=cs2[0];	v3=cs3[0];
 
-//		v0=tk_img_Repack4xRGB555toPal8a(v0);
-//		v1=tk_img_Repack4xRGB555toPal8b(v1);
-//		v2=tk_img_Repack4xRGB555toPal8a(v2);
-//		v3=tk_img_Repack4xRGB555toPal8b(v3);		
-//		v0=v0|(v1<<32);
-//		v1=v2|(v3<<32);
-
 		v0=tk_img_Repack8xRGB555toPal8ab(v0, v1);
 		v1=tk_img_Repack8xRGB555toPal8ab(v2, v3);
 
@@ -1838,13 +1223,6 @@ void TKGDI_BlitUpdate_ScanCopyGen8b(u16 *ics, u32 *ict, int blkn, int sbxs)
 	
 		v0=cs0[0];	v1=cs1[0];
 		v2=cs2[0];	v3=cs3[0];
-
-//		v0=tk_img_Repack4xRGB555toPal8a(v0);
-//		v1=tk_img_Repack4xRGB555toPal8b(v1);
-//		v2=tk_img_Repack4xRGB555toPal8a(v2);
-//		v3=tk_img_Repack4xRGB555toPal8b(v3);		
-//		v0=v0|(v1<<32);
-//		v1=v2|(v3<<32);
 
 		v0=tk_img_Repack8xRGB555toPal8ab(v0, v1);
 		v1=tk_img_Repack8xRGB555toPal8ab(v2, v3);
@@ -1987,95 +1365,6 @@ void TKGDI_BlitUpdate_ScanCopyGen1b(u16 *ics, u32 *ict, int blkn, int sbxs)
 		w0=(w0<<16)|TKGDI_BlitUpdate_ScanCopyGen1b_ConvA(v0, v1, v2, v3);
 		w0=(w0<<16)|TKGDI_BlitUpdate_ScanCopyGen1b_ConvB(v4, v5, v6, v7);
 
-// #ifdef __BGBCC__
-#if 0
-		v0=cs0[0];	v1=cs1[0];
-		v2=cs2[0];	v3=cs3[0];
-		v4=cs0[1];	v5=cs1[1];
-		v6=cs2[1];	v7=cs3[1];
-
-		w0=0;
-		w0[63:63]=v0[ 9: 9];
-		w0[62:62]=v0[25:25];
-		w0[61:61]=v0[41:41];
-		w0[60:60]=v0[57:57];
-		w0[59:59]=v4[ 9: 9];
-		w0[58:58]=v4[25:25];
-		w0[57:57]=v4[41:41];
-		w0[56:56]=v4[57:57];
-
-		w0[55:55]=v1[ 9: 9];
-		w0[54:54]=v1[25:25];
-		w0[53:53]=v1[41:41];
-		w0[52:52]=v1[57:57];
-		w0[51:51]=v5[ 9: 9];
-		w0[50:50]=v5[25:25];
-		w0[59:49]=v5[41:41];
-		w0[48:48]=v5[57:57];
-
-		w0[47:47]=v2[ 9: 9];
-		w0[46:46]=v2[25:25];
-		w0[45:45]=v2[41:41];
-		w0[44:44]=v2[57:57];
-		w0[43:43]=v6[ 9: 9];
-		w0[42:42]=v6[25:25];
-		w0[41:41]=v6[41:41];
-		w0[40:40]=v6[57:57];
-
-		w0[39:39]=v3[ 9: 9];
-		w0[38:38]=v3[25:25];
-		w0[37:37]=v3[41:41];
-		w0[36:36]=v3[57:57];
-		w0[35:35]=v7[ 9: 9];
-		w0[34:34]=v7[25:25];
-		w0[33:33]=v7[41:41];
-		w0[32:32]=v7[57:57];
-
-
-		v0=cs4[0];	v1=cs5[0];
-		v2=cs6[0];	v3=cs7[0];
-		v4=cs4[1];	v5=cs5[1];
-		v6=cs6[1];	v7=cs7[1];
-
-		w0[31:31]=v0[ 9: 9];
-		w0[30:30]=v0[25:25];
-		w0[29:29]=v0[41:41];
-		w0[28:28]=v0[57:57];
-		w0[27:27]=v4[ 9: 9];
-		w0[26:26]=v4[25:25];
-		w0[25:25]=v4[41:41];
-		w0[24:24]=v4[57:57];
-
-		w0[23:23]=v1[ 9: 9];
-		w0[22:22]=v1[25:25];
-		w0[21:21]=v1[41:41];
-		w0[20:20]=v1[57:57];
-		w0[19:19]=v5[ 9: 9];
-		w0[18:18]=v5[25:25];
-		w0[17:17]=v5[41:41];
-		w0[16:16]=v5[57:57];
-
-		w0[15:15]=v2[ 9: 9];
-		w0[14:14]=v2[25:25];
-		w0[13:13]=v2[41:41];
-		w0[12:12]=v2[57:57];
-		w0[11:11]=v6[ 9: 9];
-		w0[10:10]=v6[25:25];
-		w0[ 9: 9]=v6[41:41];
-		w0[ 8: 8]=v6[57:57];
-
-		w0[ 7: 7]=v3[ 9: 9];
-		w0[ 6: 6]=v3[25:25];
-		w0[ 5: 5]=v3[41:41];
-		w0[ 4: 4]=v3[57:57];
-		w0[ 3: 3]=v7[ 9: 9];
-		w0[ 2: 2]=v7[25:25];
-		w0[ 1: 1]=v7[41:41];
-		w0[ 0: 0]=v7[57:57];
-#endif
-
-//		w0=0x55AA55AA55AA55AAULL;
-
 		ct[0]=w0;
 		cs0+=2;		cs1+=2;
 		cs2+=2;		cs3+=2;
@@ -2129,10 +1418,6 @@ void TKGDI_BlitUpdate_ScanCopyGen(u16 *ics, u32 *ict, int blkn, int sbxs)
 		ct[2]=v2;	ct[3]=v3;
 		cs0++;		cs1++;
 		cs2++;		cs3++;
-//		ct[0]=*cs0++;
-//		ct[1]=*cs1++;
-//		ct[2]=*cs2++;
-//		ct[3]=*cs3++;
 		ct+=4;
 	}
 }
@@ -2447,8 +1732,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	int mcy3, ncy3, acy3;
 	u64 pxb, pxc;
 	int x, y, cy, mcy, ncy, acy;
-//	int cr0, cg0, cb0, cr1, cg1, cb1;
-//	int cr, cg, cb, acr, acg, acb;
 	int px0, px1, px2, px3;
 	int cy0, cy1, cy2, cy3;
 	int bal, ccsplit, sh0, sh1;
@@ -2458,79 +1741,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	px1=ics[3*sbxs+5];
 	px2=ics[5*sbxs+3];
 	px3=ics[5*sbxs+5];
-
-#if 0
-	clrn=64000; bal=0;
-	for(i=0; i<3; i++)
-	{
-		cy0=(px0>>(i*5))&31;
-		cy1=(px1>>(i*5))&31;
-		cy2=(px2>>(i*5))&31;
-		cy3=(px3>>(i*5))&31;
-		acy0=cy1-cy0;	acy1=cy2-cy1;
-		acy2=cy3-cy2;	acy3=cy0-cy3;
-		acy0^=acy0>>31;		acy1^=acy1>>31;
-		acy2^=acy2>>31;		acy3^=acy3>>31;
-		acy=acy0+acy1+acy2+acy3;
-		if(acy<clrn)
-			{ clrn=acy; bal=i; }
-	}
-#endif
-
-#if 0
-	cy0=(px0>>(0*5))&31;
-	cy1=(px1>>(0*5))&31;
-	cy2=(px2>>(0*5))&31;
-	cy3=(px3>>(0*5))&31;
-	mcy0=cy0; ncy0=cy0;
-	if(cy1<mcy0)	{ mcy0=cy1; }
-	if(cy1>ncy0)	{ ncy0=cy1; }
-	if(cy2<mcy0)	{ mcy0=cy2; }
-	if(cy2>ncy0)	{ ncy0=cy2; }
-	if(cy3<mcy0)	{ mcy0=cy3; }
-	if(cy3>ncy0)	{ ncy0=cy3; }
-
-	cy0=(px0>>(1*5))&31;
-	cy1=(px1>>(1*5))&31;
-	cy2=(px2>>(1*5))&31;
-	cy3=(px3>>(1*5))&31;
-	mcy1=cy0; ncy1=cy0;
-	if(cy1<mcy1)	{ mcy1=cy1; }
-	if(cy1>ncy1)	{ ncy1=cy1; }
-	if(cy2<mcy1)	{ mcy1=cy2; }
-	if(cy2>ncy1)	{ ncy1=cy2; }
-	if(cy3<mcy1)	{ mcy1=cy3; }
-	if(cy3>ncy1)	{ ncy1=cy3; }
-
-	cy0=(px0>>(2*5))&31;
-	cy1=(px1>>(2*5))&31;
-	cy2=(px2>>(2*5))&31;
-	cy3=(px3>>(2*5))&31;
-	mcy2=cy0; ncy2=cy0;
-	if(cy1<mcy2)	{ mcy2=cy1; }
-	if(cy1>ncy2)	{ ncy2=cy1; }
-	if(cy2<mcy2)	{ mcy2=cy2; }
-	if(cy2>ncy2)	{ ncy2=cy2; }
-	if(cy3<mcy2)	{ mcy2=cy3; }
-	if(cy3>ncy2)	{ ncy2=cy3; }
-	
-	cy0=ncy0-mcy0;
-	cy1=ncy1-mcy1;
-	cy2=ncy2-mcy2;
-	
-	bal=0; cy=cy0;
-	if(cy1<cy)	{ bal=1; cy=cy1; }
-	if(cy2<cy)	{ bal=2; cy=cy2; }
-#endif
-
-#if 0
-	switch(bal)
-	{
-		case 0:		sh0=3; sh1= 8; break;
-		case 1:		sh0=8; sh1=-2; break;
-		case 2:		sh0=3; sh1=-2; break;
-	}
-#endif
 
 #if 1
 	mcy=256;	ncy=-1;
@@ -2547,24 +1757,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	cys=clry;
 	for(y=0; y<8; y++)
 	{
-#if 0
-		for(x=0; x<8; x++)
-		{
-			px0=ics[x];
-//			pix=ics[7-x];
-//			cy=(pix>>2)&255;
-			cy=((px0>>3)&127)+((px0>>8)&127);
-			clry[(y<<3)|x]=cy;
-//			clrp[(y<<3)|x]=pix;
-//			acy+=cy;
-			
-			if(cy<mcy)
-				{ clrm=px0; mcy=cy; }
-			if(cy>ncy)
-				{ clrn=px0; ncy=cy; }
-		}
-#endif
-
 #if 1
 		if(y==4)
 		{
@@ -2583,14 +1775,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 		cy1=((px1>>3)&127)+((px1>>8)&127);
 		cy2=((px2>>3)&127)+((px2>>8)&127);
 		cy3=((px3>>3)&127)+((px3>>8)&127);
-//		cy0=((px0>>3)&127)+((px0>>9)&63)+((px0<<1)&63);
-//		cy1=((px1>>3)&127)+((px1>>9)&63)+((px1<<1)&63);
-//		cy2=((px2>>3)&127)+((px2>>9)&63)+((px2<<1)&63);
-//		cy3=((px3>>3)&127)+((px3>>9)&63)+((px3<<1)&63);
-//		cy0=((px0>>sh0)&127)+((px0>>sh1)&127);
-//		cy1=((px1>>sh0)&127)+((px1>>sh1)&127);
-//		cy2=((px2>>sh0)&127)+((px2>>sh1)&127);
-//		cy3=((px3>>sh0)&127)+((px3>>sh1)&127);
 
 		cys[0]=cy0;		cys[1]=cy1;
 		cys[2]=cy2;		cys[3]=cy3;
@@ -2610,14 +1794,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 		cy1=((px1>>3)&127)+((px1>>8)&127);
 		cy2=((px2>>3)&127)+((px2>>8)&127);
 		cy3=((px3>>3)&127)+((px3>>8)&127);
-//		cy0=((px0>>3)&127)+((px0>>9)&63)+((px0<<1)&63);
-//		cy1=((px1>>3)&127)+((px1>>9)&63)+((px1<<1)&63);
-//		cy2=((px2>>3)&127)+((px2>>9)&63)+((px2<<1)&63);
-//		cy3=((px3>>3)&127)+((px3>>9)&63)+((px3<<1)&63);
-//		cy0=((px0>>sh0)&127)+((px0>>sh1)&127);
-//		cy1=((px1>>sh0)&127)+((px1>>sh1)&127);
-//		cy2=((px2>>sh0)&127)+((px2>>sh1)&127);
-//		cy3=((px3>>sh0)&127)+((px3>>sh1)&127);
 
 		cys[4]=cy0;		cys[5]=cy1;
 		cys[6]=cy2;		cys[7]=cy3;
@@ -2657,24 +1833,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	acy=(mcy+ncy)>>1;
 	
 	ccsplit=0;
-	
-//	if((acy<mcy0) || (acy>ncy0))	ccsplit=1;
-//	if((acy<mcy1) || (acy>ncy1))	ccsplit=1;
-//	if((acy<mcy2) || (acy>ncy2))	ccsplit=1;
-//	if((acy<mcy3) || (acy>ncy3))	ccsplit=1;
-
-#if 0
-	cy0=acy-acy0;	cy1=acy-acy1;
-	cy2=acy-acy2;	cy3=acy-acy3;
-	cy0=cy0^(cy0>>31);	cy1=cy1^(cy1>>31);
-	cy2=cy2^(cy2>>31);	cy3=cy3^(cy3>>31);
-	cy=cy0|cy1|cy2|cy3;
-//	ccsplit=(cy>64);
-	ccsplit=(cy>32);
-//	ccsplit=(cy>16);
-	
-//	ccsplit=1;
-#endif
 
 	px0=((clrn0<<2)&127)+((clrn0>>8)&127);
 	px1=((clrn1<<2)&127)+((clrn1>>8)&127);
@@ -2689,16 +1847,12 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	cy=cy0|cy1|cy2|cy3;
 
 	ccsplit=(cy>64);
-//	ccsplit=(cy>32);
-//	ccsplit=(cy>16);
 
 	if(!ccsplit)
 	{
 		acy0=acy;	acy1=acy;
 		acy2=acy;	acy3=acy;
 		
-//		px0=(5*acy+3*mcy)>>3;
-//		px1=(5*acy+3*ncy)>>3;
 		px0=(3*acy+mcy)>>2;
 		px1=(3*acy+ncy)>>2;
 		acya[0]=px0;	acya[1]=px1;
@@ -2720,66 +1874,7 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 
 #endif
 	
-#if 0
-	mcy=256; ncy=-1;
-	acr=0;	acy=0;	acb=0;
-	acy=0;
-	for(y=0; y<8; y++)
-	{
-		for(x=0; x<8; x++)
-		{
-			pix=ics[x];
-//			pix=ics[7-x];
-//			cy=(pix>>2)&255;
-			cr=(pix>>10)&31;
-			cg=(pix>> 5)&31;
-			cb=(pix>> 0)&31;
-
-//			cy=((pix>>3)&127)+((pix>>8)&127);
-			cy=2*cg+cr+cb;
-
-			clry[(y<<3)|x]=cy;
-			clrp[(y<<3)|x]=pix;
-			acy+=cy;
-
-			acr+=cr;	acg+=cg;	acb+=cb;
-			
-			if(cy<mcy)
-				{ cr0=cr; cg0=cg; cb0=cb; mcy=cy; }
-			if(cy>ncy)
-				{ cr1=cr; cg1=cg; cb1=cb; ncy=cy; }
-		}
-		ics+=sbxs;
-	}
-	
-	acr=acr>>6;
-	acg=acg>>6;
-	acb=acb>>6;
-//	acy=acy>>6;
-
-	cr0=(3*cr0+acr)>>2;
-	cg0=(3*cg0+acg)>>2;
-	cb0=(3*cb0+acb)>>2;
-
-	cr1=(3*cr1+acr)>>2;
-	cg1=(3*cg1+acg)>>2;
-	cb1=(3*cb1+acb)>>2;
-
-	mcy=2*cg0+cr0+cb0;
-	ncy=2*cg1+cr1+cb1;
-
-	acy=(mcy+ncy)>>1;
-	
-	clrm=(cr0<<10)|(cg0<<5)|cb0;
-	clrn=(cr1<<10)|(cg1<<5)|cb1;
-#endif
-
 	pxb=0;
-//	for(i=0; i<64; i++)
-//	{
-//		cy=clry[i];
-//		pxb=(pxb<<1)|(cy>=acy);
-//	}
 
 #if 1
 	cys=clry;
@@ -2809,17 +1904,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 #if 1
 	if(ccsplit)
 	{
-#if 0
-		ncy0=tkgdi_blitupdate_rgb555to222(clrn0);
-		mcy0=tkgdi_blitupdate_rgb555to222(clrm0);
-		ncy1=tkgdi_blitupdate_rgb555to222(clrn1);
-		mcy1=tkgdi_blitupdate_rgb555to222(clrm1);
-		ncy2=tkgdi_blitupdate_rgb555to222(clrn2);
-		mcy2=tkgdi_blitupdate_rgb555to222(clrm2);
-		ncy3=tkgdi_blitupdate_rgb555to222(clrn3);
-		mcy3=tkgdi_blitupdate_rgb555to222(clrm3);
-#endif
-
 #if 1
 		ncy0=tkgdi_blitupdate_rgb555toC3Y3(clrn0);
 		mcy0=tkgdi_blitupdate_rgb555toC3Y3(clrm0);
@@ -2831,7 +1915,6 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 		mcy3=tkgdi_blitupdate_rgb555toC3Y3(clrm3);
 #endif
 		
-//		pxc=0x40000000U|(mcy0<<22)|(ncy0<<16)|(mcy1<<6)|(ncy1<<0);
 		pxc=0x50000000U|(mcy0<<22)|(ncy0<<16)|(mcy1<<6)|(ncy1<<0);
 		pxc=0x80000000U|(mcy2<<22)|(ncy2<<16)|(mcy3<<6)|(ncy3<<0)|(pxc<<32);
 	}else
@@ -2842,16 +1925,8 @@ void TKGDI_BlitUpdate_EncodeCell8x8x1(u16 *ics, u32 *ict, int sbxs)
 	}
 #endif
 	
-//	ict[0]=0x80000000U|(clrm<<15)|clrn;
-//	ict[1]=0x0000;
-//	ict[2]=pxb;
-//	ict[3]=pxb>>32;
-
-//	((u64 *)ict)[0]=0x80000000ULL|(clrm<<15)|clrn;
 	((u64 *)ict)[0]=pxc;
 	((u64 *)ict)[1]=pxb;
-//	ict[2]=pxb;
-//	ict[3]=pxb>>32;
 }
 
 void TKGDI_BlitUpdate_EncodeCell8x8x1IndexM(
@@ -2970,27 +2045,6 @@ void TKGDI_BlitUpdate_EncodeCell4x4x2(
 	mcy=256; ncy=-1;
 	for(y=0; y<4; y++)
 	{
-#if 0
-		for(x=0; x<4; x++)
-		{
-			pix=ics[x];
-//			cy=(pix>>2)&255;
-//			cy=((pix>>3)&127)+((pix>>9)&63)+(pix&31);
-
-			acy0=pix>>3;	acy1=pix>>8;
-			acy0&=127;		acy1&=127;
-			cy=acy0+acy1;
-
-//			cy=((pix>>3)&127)+((pix>>8)&127);
-			clry[(y<<2)|x]=cy;
-			
-			if(cy<mcy)
-				{ clrm=pix; mcy=cy; }
-			if(cy>ncy)
-				{ clrn=pix; ncy=cy; }
-		}
-#endif
-
 #if 1
 			pxb=*(u64 *)ics;
 			pclry=clry+(y<<2);
@@ -3036,25 +2090,6 @@ void TKGDI_BlitUpdate_EncodeCell4x4x2(
 	}
 	
 	acy=(mcy+ncy)>>1;
-//	acy0=(mcy+acy)>>1;
-//	acy1=(acy+ncy)>>1;
-//	cybi=(acy1-acy)>>1;
-
-#if 0
-	for(i=0; i<16; i++)
-	{
-		cy=clry[i];
-//		if(i&1)	cy+=cybi;
-//		else	cy-=cybi;
-		j=(cy>=acy0);
-		k=(cy>=acy1);
-		if(cy>=acy)
-			j=k+2;
-//		j=(cy>=acy);
-//		j=j|(j<<1);
-		pxb=(pxb<<2)|j;
-	}
-#endif
 
 #if 1
 	pxc=0;
@@ -3066,21 +2101,13 @@ void TKGDI_BlitUpdate_EncodeCell4x4x2(
 		cy2=pclry[2];	cy3=pclry[3];
 		pclry+=4;
 		
-//		cy0+=cybi;	cy1-=cybi;
-//		cy2+=cybi;	cy3-=cybi;
-				
 		cy0-=acy;	cy1-=acy;
 		cy2-=acy;	cy3-=acy;
 		cy0*=rcp;	cy1*=rcp;
 		cy2*=rcp;	cy3*=rcp;
 
-//		cybi=-cybi;
-
 		cy0=(cy0>>8)+2;		cy1=(cy1>>8)+2;
 		cy2=(cy2>>8)+2;		cy3=(cy3>>8)+2;
-
-//		pxb=(pxb<<2)|cy0;	pxb=(pxb<<2)|cy1;
-//		pxb=(pxb<<2)|cy2;	pxb=(pxb<<2)|cy3;
 
 		pxc=(pxc<<2)|cy0;	pxc=(pxc<<2)|cy1;
 		pxc=(pxc<<2)|cy2;	pxc=(pxc<<2)|cy3;
@@ -3091,7 +2118,6 @@ void TKGDI_BlitUpdate_EncodeCell4x4x2(
 	clrn&=0x7FFF;
 	
 	*ict0=0xC0000000U|(clrm<<15)|clrn;
-//	*ict1=pxb;
 	*ict1=pxc;
 }
 
@@ -3405,19 +2431,6 @@ JMP		R1
 .endif
 
 };
-
-#if 0
-int TKGDI_BlitUpdate_EncodeCell4xUTX2(u16 *ics, int sbxs, u64 *ct)
-{
-//	ct[0]=TKGDI_BlitUpdate_EncodeCellUTX2(ics+0, sbxs);
-//	ct[1]=TKGDI_BlitUpdate_EncodeCellUTX2(ics+4, sbxs);
-//	ct[2]=TKGDI_BlitUpdate_EncodeCellUTX2(ics+8, sbxs);
-//	ct[3]=TKGDI_BlitUpdate_EncodeCellUTX2(ics+12, sbxs);
-
-	TKGDI_BlitUpdate_EncodeCell2xUTX2(ics+0, sbxs, ct+0);
-	TKGDI_BlitUpdate_EncodeCell2xUTX2(ics+8, sbxs, ct+2);
-}
-#endif
 
 #else
 

@@ -219,7 +219,7 @@ fetestexcept:
 
 
 
-#ifdef __RISCV__
+#if defined (__RISCV__) || defined(__XG3__)
 __asm {
 .global feclearexcept
 .global fegetenv

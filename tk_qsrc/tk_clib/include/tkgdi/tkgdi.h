@@ -237,6 +237,8 @@ void *sobj;
 
 typedef struct _tkgdi_window_s		_tkgdi_window_t;
 typedef struct _tkgdi_conparm_s 	_tkgdi_conparm;
+typedef struct _tkgdi_wmicon_s 	_tkgdi_wmicon_t;
+typedef struct _tkgdi_wmicopix_s 	_tkgdi_wmicopix_t;
 
 struct _tkgdi_window_s {
 int		base_x, base_y;
@@ -300,6 +302,20 @@ int escval2;
 int escval3;
 };
 
+struct _tkgdi_wmicon_s {
+_tkgdi_wmicon_t *next;
+_tkgdi_wmicopix_t *pix;
+void	(*Click)(void *udata);
+int		base_x, base_y;
+int		size_x, size_y;
+void	*udata;
+};
+
+struct _tkgdi_wmicopix_s {
+byte *idat;		//Image Data, 4bpp
+u16 *ipal;		//Palette, RGB555
+int xs, ys;
+};
 
 typedef struct TKGDI_FONT_COMMAND_s TKGDI_FONT_COMMAND;
 struct TKGDI_FONT_COMMAND_s {

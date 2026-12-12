@@ -2799,6 +2799,22 @@ bjx2_addr BJX2_MemTranslateTlbW(BJX2_Context *ctx,
 
 	if(!(ctx->status))
 	{
+		if(addr<0x000100000000ULL)
+		{
+			if(addr<0x40000000ULL)
+			{
+				k=-1;
+			}else
+			{
+				if(addr==0x4B805A74)
+					k=-1;
+				k=-1;
+			}
+		}else
+		{
+			k=-1;
+		}
+	
 		ctx->tot_cnt_tlbmiss++;
 		ctx->regs[BJX2_REG_PC]=ctx->trapc;
 		ctx->regs[BJX2_REG_TEA]=addr;

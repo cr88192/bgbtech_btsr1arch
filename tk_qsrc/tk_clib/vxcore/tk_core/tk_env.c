@@ -166,7 +166,7 @@ int TK_Env_GetCwdQualifyName(char *buf, int sz, char *fn)
 	if(*fn=='/')
 	{
 #ifdef __RISCV__
-		__debugbreak();
+//		__debugbreak();
 //		tk_printf("TK_Env_GetCwdQualifyName: IsAbs path=%s\n", fn);
 #endif
 	

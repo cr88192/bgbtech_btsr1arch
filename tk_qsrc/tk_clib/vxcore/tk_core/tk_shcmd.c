@@ -1789,6 +1789,8 @@ int TKSH_Cmds_StartGui(char **args)
 	TK_SpawnShellTask((void *)TK_GET_TBR, 0x10000000+hdcWin+(2<<20));
 	TK_SpawnShellTask((void *)TK_GET_TBR, 0x10000000+hdcWin+(3<<20));
 
+	TKGDI_SpawnTopIcons();
+
 	while(1)
 	{
 		TKGDI_UpdateWindowStack();

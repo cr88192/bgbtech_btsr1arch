@@ -33,6 +33,35 @@ byte tk_img_d9to8tab[512];
 // u16 tk_img_d8to15tab[256];
 byte tk_img_d8to15ready;
 
+const u16 tkgdi_icopix_term0_ipal[16] = {
+	0x0000, 0x000F, 0x01E0, 0x01EF,
+	0x3C00, 0x3C0F, 0x3BE0, 0x3BEF,
+	0x8000, 0x001F, 0x03E0, 0x03FF,
+	0x7C00, 0x7C1F, 0x7FE0, 0x7FFF,
+	};
+
+const byte tkgdi_icopix_term0_idat[8*16] = {
+	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,
+	0x88, 0x11,	0x11, 0x11,	0x11, 0x11,	0x11, 0x88,
+	0x88, 0x11,	0x11, 0x11,	0x11, 0x11,	0x11, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x11,	0x11, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,
+	0x88, 0x88,	0x88, 0x88,	0x88, 0x88,	0x88, 0x88
+};
+
+const _tkgdi_wmicopix_t tkgdi_icopix_term0 =
+	{ tkgdi_icopix_term0_idat, tkgdi_icopix_term0_ipal, 16, 16 };
+
 
 int tkgdi_blitupdate_getconbuf_sticky;
 int tkgdi_blitupdate_getconbuf_sticky_cnt;
@@ -47,6 +76,8 @@ int					tkgdi_n_windows;
 /* Visible Windows */
 _tkgdi_window_t		*tkgdi_window_vis[256];
 int					tkgdi_n_window_vis;
+
+_tkgdi_wmicon_t		*tkgdi_top_icons;
 
 TKPE_TaskInfo *tkgdi_comglue_curtask;
 
@@ -222,6 +253,50 @@ int TKGDI_ScreenMarkDirtyRect(int mx, int my, int nx, int ny)
 
 //	memset(tkgdi_vid_screendirty, 0xFF, bmsz);
 	
+	return(0);
+}
+
+int TKGDI_ProbeDirtyRect(int mx, int my, int nx, int ny)
+{
+	int xs, ys, bxs, bys, bxs2, bys2, bmsz;
+	int bmx, bmy, bnx, bny;
+	int x, y, z;
+
+	if(!tkgdi_vid_screendirty)
+		return(0);
+
+	bmx=mx>>3;
+	bmy=my>>3;
+	bnx=(nx+7)>>3;
+	bny=(ny+7)>>3;
+
+	xs=tkgdi_vid_xsize;
+	ys=tkgdi_vid_ysize;
+	
+	if((xs<=0) || (ys<=0))
+	{
+		__debugbreak();
+	}
+	
+	bxs2=(xs+7)>>3;
+	bys2=(ys+7)>>3;
+	bmsz=(bxs2*bys2+7)>>3;
+
+	if(bmx<0)	bmx=0;
+	if(bmy<0)	bmy=0;
+	if(bnx>=bxs2)	bnx=bxs2-1;
+	if(bny>=bys2)	bny=bys2-1;
+
+	if((bmx>bnx) || (bmy>bny))
+		return(-1);
+
+	for(y=bmy; y<=bny; y++)
+		for(x=bmx; x<=bnx; x++)
+	{
+		z=y*bxs2+x;
+		if(tkgdi_vid_screendirty[z>>3]&(1<<(z&7)))
+			return(1);
+	}
 	return(0);
 }
 
@@ -826,10 +901,90 @@ int TKGDI_WindowSetActiveTab(_tkgdi_window_t *wctx, int tab)
 	return(0);
 }
 
+int TKGDI_UpdateWindowStack_CheckRedrawIcon(_tkgdi_wmicon_t *ico,
+	int tnsx, int tnsy)
+{
+	_tkgdi_wmicopix_t *pix;
+	byte *pcs;
+	u16 *pct, *pct1, *ipal, *pcts, *pcte;
+	int bx, by, sx, sy, x, y, z, p0, p1;
+
+	bx=ico->base_x+tnsx;	by=ico->base_y+tnsy;
+	sx=ico->size_x;			sy=ico->size_y;
+	pix=ico->pix;
+	
+	if(!TKGDI_ProbeDirtyRect(bx, by, bx+bx, by+by))
+		return(0);
+	TKGDI_ScreenMarkDirtyRect(bx, by, bx+sx, by+sy);
+	
+	pcts=((u16 *)tkgdi_vid_screenrgb);
+	pcte=pcts+tkgdi_vid_xsize*tkgdi_vid_ysize;
+	pct=pcts+((by*tkgdi_vid_xsize)+bx);
+	
+	ipal=pix->ipal;
+	pcs=pix->idat;
+	
+	for(y=0; y<sy; y++)
+	{
+		if((pct<pcts) || (pct>=pcte))
+		{
+			pct+=tkgdi_vid_xsize;
+			continue;
+		}
+	
+		pct1=pct;
+		for(x=0; x<(sx>>1); x++)
+		{
+			z=pcs[x];		p0=z&15; p1=(z>>4)&15;
+			p0=ipal[p0];	p1=ipal[p1];
+			if(!(p0&0x8000))
+				pct1[0]=p0;
+			if(!(p1&0x8000))
+				pct1[1]=p1;
+			pct1+=2;
+		}
+		pct+=tkgdi_vid_xsize;
+		pcs+=sx>>1;
+	}
+	
+	return(0);
+}
+
+int TKGDI_AddTopIcon(
+	void *udata,
+	void *fn_click,
+	_tkgdi_wmicopix_t *pix)
+{
+	_tkgdi_wmicon_t *ico;
+
+	ico=tk_malloc(sizeof(_tkgdi_wmicon_t));
+	memset(ico, 0, sizeof(_tkgdi_wmicon_t));
+
+	ico->udata=udata;		ico->Click=fn_click;
+	ico->base_x=0;			ico->base_y=0;
+	ico->size_x=pix->xs;	ico->size_y=pix->ys;
+	ico->pix=pix;
+
+	ico->next=tkgdi_top_icons;
+	tkgdi_top_icons=ico;
+}
+
+int TKGDI_SpawnTopIcons()
+{
+	if(tkgdi_top_icons)
+		return(0);
+
+	TKGDI_AddTopIcon(NULL, NULL, tkgdi_icopix_term0);
+
+	return(1);
+}
+
+
 int TKGDI_UpdateWindowStack(void)
 {
 	static int rec;
 	_tkgdi_window_t *wctx, *wctx2;
+	_tkgdi_wmicon_t *ico;
 	byte *cs;
 	u64 *wutx, *wucs, *wuct;
 	u64 blkb, bp0, bp1;
@@ -1142,6 +1297,13 @@ int TKGDI_UpdateWindowStack(void)
 				TKGDI_UpdateWindowStack_CopyFillPattern(
 					x, y, bxs, bp0, bp1);
 			}
+		}
+
+		ico=tkgdi_top_icons;
+		while(ico)
+		{
+			TKGDI_UpdateWindowStack_CheckRedrawIcon(ico, 0, 0);
+			ico=ico->next;
 		}
 
 		for(i=0; i<tkgdi_n_window_vis; i++)

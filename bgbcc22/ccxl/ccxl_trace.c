@@ -1073,6 +1073,8 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 
 						if(s1 && !strcmp(s1, "R_ScreenShot_f"))
 							k=-1;
+						if(s1 && !strcmp(s1, "VM_DllSyscall"))
+							k=-1;
 					}
 				}
 				
@@ -1273,6 +1275,15 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachableB(BGBCC_TransState *ctx,
 		obj->gblrefcnt+=1+4*(i*i);
 //		obj->gblrefcnt+=1+(i+(i>>1));
 //		obj->gblrefcnt+=1+(i);
+
+		if(obj->regtype==CCXL_LITID_FUNCTION)
+		{
+			if((obj->flagsint&BGBCC_TYFL_DLLEXPORT) || (afl&1))
+			{
+				obj->regflags|=BGBCC_REGFL_ALIASPTR;
+			}
+		}
+
 		return(0);
 	}
 	

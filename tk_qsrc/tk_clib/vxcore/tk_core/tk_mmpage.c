@@ -742,7 +742,7 @@ void *TKMM_PageAllocV(int sz)
 		__debugbreak();
 	}
 
-	if(sz>=(1<<25))
+	if(sz>=(1<<26))
 	{
 		__debugbreak();
 	}

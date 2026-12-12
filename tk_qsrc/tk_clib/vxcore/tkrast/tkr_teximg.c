@@ -1445,6 +1445,10 @@ void TKRA_UpdateTexImgDxt1(
 			for(x=0; x<xs1; x++)
 		{
 			sblk=src[y*xs1+x];		z=tkra_morton8(x, y);
+			
+			if(z&(~16383))
+				__debugbreak();
+			
 			dblk=TKRA_ConvBlockDxt1ToUtx2B(sblk);
 			if(flag&TKRA_TRFL_PIXFMT_UTX3)
 			{

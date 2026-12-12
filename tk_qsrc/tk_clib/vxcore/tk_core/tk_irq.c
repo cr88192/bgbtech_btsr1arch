@@ -2560,6 +2560,9 @@ TKPE_TaskInfo *TK_SpawnNewThread2B(
 		task->ttyid=info->idTty;
 	}
 
+	task->imggbrptrs=ptask->imggbrptrs;
+	task->imgbaseptrs=ptask->imgbaseptrs;
+
 	task->baseptr=ptask->baseptr;
 	task->bootptr=(tk_kptr)func;
 	task->basegbr=(tk_kptr)bootgbr;
@@ -2581,6 +2584,8 @@ TKPE_TaskInfo *TK_SpawnNewThread2B(
 	tu1=(TKPE_TaskInfoKern *)(task->usrptr);
 	
 	tu1->gdictx=tu0->gdictx;
+
+	tu1->clib_gpa=tup->clib_gpa;
 	
 	tk1->usr_boot_sps=(tk_kptr)boot_newspb;
 	tk1->usr_boot_spe=(tk_kptr)boot_newsp;

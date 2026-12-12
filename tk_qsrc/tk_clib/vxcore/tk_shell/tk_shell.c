@@ -4,6 +4,11 @@ int TKSH_InitCmds(void);
 
 static int tksh_sanityprobe=678;
 
+void *knl_gbrptrs[256];
+void *knl_baseptrs[256];
+
+void __init_getprocstub();
+
 int main(int argc, char *argv[])
 {
 	TKPE_TaskInfo *task;
@@ -27,7 +32,16 @@ int main(int argc, char *argv[])
 	tk_printf("TKSH 0\n");
 
 	task=TK_AllocNewTask();
+
+	task->imggbrptrs=knl_gbrptrs;
+	knl_gbrptrs[0]=__arch_gbr;
+	*(void **)(knl_gbrptrs[0])=knl_gbrptrs;
+
+	task->imgbaseptrs=knl_baseptrs;
+
 	TK_SetCurrentTask(task);
+
+	__init_getprocstub();		//setup for loaded modules
 
 	tk_printf("TKSH 0, Init Syscall Task\n");
 	TK_SpawnSyscallTask(task);
@@ -60,6 +74,8 @@ int main(int argc, char *argv[])
 	tk_vfile_init();
 	TK_Env_SetCwd("/boot");
 	TK_Env_SetLibPath("/usr/lib:/usr/lib/rv64");
+
+	TK_TryLoadModule(task, "/boot/tkshdll.dll", 1);
 
 	tk_printf("TKSH 4\n");
 

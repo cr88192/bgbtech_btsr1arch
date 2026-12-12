@@ -153,8 +153,8 @@ int w_chkaccess(const char *name)
 	return(-1);
 }
 
-FILE *w_openfiles[32];
-u32 w_m_openfiles;
+FILE *w_openfiles[64];
+u64 w_m_openfiles;
 
 int w_open(const char *name, const char *mode)
 {
@@ -164,17 +164,21 @@ int w_open(const char *name, const char *mode)
 	fd=fopen(name, mode);
 	if(!fd)
 	{
+		printf("w_open: Fail open %s\n", name);
 		return(-1);
 	}
 		
-	for(i=0; i<32; i++)
+	for(i=0; i<64; i++)
 		if(!(w_m_openfiles&(1<<i)))
 			break;
 	
-	if(i>=32)
+	if(i>=64)
+	{
+		printf("w_open: No free handles\n");
 		return(-1);
+	}
 	
-	w_m_openfiles|=(1<<i);
+	w_m_openfiles|=(1ULL<<i);
 //	i=w_n_openfiles++;
 	w_openfiles[i]=fd;
 	return(i);
@@ -254,7 +258,7 @@ int w_close(int hdl)
 	if(hdl<0)
 		{ DT_BREAKPOINT }
 //		return(-1);
-	if(hdl>=32)
+	if(hdl>=64)
 		{ DT_BREAKPOINT }
 //		return(-1);
 	
@@ -264,7 +268,7 @@ int w_close(int hdl)
 //		return(-1);
 	
 	fclose(w_openfiles[hdl]);
-	w_m_openfiles&=~(1<<hdl);
+	w_m_openfiles&=~(1ULL<<hdl);
 	w_openfiles[hdl]=NULL;
 	return(0);
 }

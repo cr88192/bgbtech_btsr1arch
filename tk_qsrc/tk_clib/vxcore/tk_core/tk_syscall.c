@@ -798,6 +798,9 @@ s64 TK_HandleSyscallLnx(TKPE_TaskInfo *task,
 		ret=0;
 		break;
 
+	case TK_SCLNX_EXIT_GROUP:
+		break;
+
 	default:
 		tk_dbg_printf("TK_HandleSyscallLnx: Unhandled %d\n", uMsg);
 		break;

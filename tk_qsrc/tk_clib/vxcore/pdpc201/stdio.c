@@ -666,6 +666,7 @@ __PDPCLIB_API__ int fclose(FILE *stream)
 		return (EOF);
 	}
 	fflush(stream);
+	__userFiles[stream->intFno] = NULL;
 	__close(stream->hfile);
 	stream->isopen=0;
 	return (0);

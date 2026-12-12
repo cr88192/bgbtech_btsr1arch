@@ -1,7 +1,7 @@
 /*
  * STF+AdRice post-compressor for RP2.
  *
- * Escape Magic: 10-00
+ * Escape Magic: 10 00
  *
  * Uses 3 contexts: Tag, Length/Distance, and Literal.
  *
@@ -241,7 +241,12 @@ int BTM_StfRk_EncodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 		else if(!(tag&0x02))	{ tsz=3; nr=(tag>>2)&7; }
 		else if(!(tag&0x04))	{ tsz=4; nr=(tag>>3)&7; }
 		else if(!(tag&0x08))	{ tsz=1; nr=(((tag>>4)&15)+1)*8; }
-		else if(!(tag&0x10))	{ tsz=-1; nr=(tag>>5)&7; }
+		else if(!(tag&0x10))
+		{
+			nr=(tag>>5)&7;
+			if(tag&0x100)		{ tsz=3; }
+			else				{ tsz=2; }
+		}
 		else if(!(tag&0x20))	{ tsz=1; nr=(tag>>6)&3; }
 		else if(!(tag&0x40))	{ tsz=2; nr=(((tag>>7)&511)+1)*8; }
 		else if(!(tag&0x80))
@@ -251,7 +256,13 @@ int BTM_StfRk_EncodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 			else
 				{ tsz=2; nr=0; }
 		}
-		else { tsz=-1; }
+		else
+		{
+			if(!(tag&0x100))
+				{ tsz=5; nr=(tag>>9)&7; }
+			else
+				{ tsz=-1; }
+		}
 		
 		if(tsz<1)
 			return(-1);
@@ -278,7 +289,7 @@ int BTM_StfRk_DecodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 	BTM_StfRkCtx *ctx;
 	byte *cs, *cse, *cs1, *csr, *ct;
 	byte rk_t, rk_d, rk_l;
-	u32 tag, tag1, tag2, tag3;
+	u64 tag, tag1, tag2, tag3;
 	int lc, tsz, tsi, nr, tg;
 	int i, j, k;
 
@@ -306,51 +317,77 @@ int BTM_StfRk_DecodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 	while(1)
 	{
 		tg=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_t, prbtab_t);
-		if(!(tg&0x01))			{ tsz=2; }
-		else if(!(tg&0x02))	{ tsz=3; }
-		else if(!(tg&0x04))	{ tsz=4; }
-		else if(!(tg&0x08))	{ tsz=1; }
-		else if(!(tg&0x10))	{ tsz=1; }
-		else if(!(tg&0x20))	{ tsz=1; }
-		else if(!(tg&0x40))	{ tsz=2; }
-		else if(!(tg&0x80))	{ tsz=2; }
-		tsi=1;
-		
+
 		*ct++=tg;
 		if(tg==0x1F)
 			break;
 		
 		tag=tg;
+		tsi=1;
 
-		if(tg==0x7F)
+		if(!(tg&0x01))
+			{ tsz=2; }
+		else if(!(tg&0x02))
+			{ tsz=3; }
+		else if(!(tg&0x04))
+			{ tsz=4; }
+		else if(!(tg&0x08))
+			{ tsz=1; }
+		else if(!(tg&0x10))
 		{
+			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
+			*ct++=j;
+			tag|=j<<8;
+			tsi=2;
+			tsz=2;
+			if(tag&0x0100)
+				tsz=3;
+		}
+		else if(!(tg&0x20))
+			{ tsz=1; }
+		else if(!(tg&0x40))
+			{ tsz=2; }
+		else if(!(tg&0x80))
+		{
+			tsz=2;
 			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
 			*ct++=j;
 			tag|=j<<8;
 			tsi=2;
 			if(tag&0x0100)
 				tsz=6;
+		}else
+		{
+			tsz=2;
+			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
+			*ct++=j;
+			tag|=j<<8;
+			tsi=2;
+			if(!(tag&0x0100))
+				tsz=5;
 		}
-		
+						
 		for(i=tsi; i<tsz; i++)
 		{
 			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
 			*ct++=j;
-			if(i<4)
-				tag|=j<<(i*8);
+//			if(i<4)
+				tag|=((u64)j)<<(i*8);
 		}
 		
 		if(!tag)
 			break;
 		
-		if(!(tag&0x01))			{ tsz=2; nr=(tag>>1)&7; }
-		else if(!(tag&0x02))	{ tsz=3; nr=(tag>>2)&7; }
-		else if(!(tag&0x04))	{ tsz=4; nr=(tag>>3)&7; }
-		else if(!(tag&0x08))	{ tsz=1; nr=(((tag>>4)&15)+1)*8; }
-		else if(!(tag&0x10))	{ tsz=1; nr=(tag>>5)&7; }
-		else if(!(tag&0x20))	{ tsz=1; nr=(tag>>6)&3; }
-		else if(!(tag&0x40))	{ tsz=2; nr=(((tag>>7)&511)+1)*8; }	
-		else if(!(tag&0x80))	{ nr=(tag&0x0100)?((tag>>9)&7):0; }	
+		if(!(tag&0x0001))		{ nr=(tag>>1)&7; }
+		else if(!(tag&0x0002))	{ nr=(tag>>2)&7; }
+		else if(!(tag&0x0004))	{ nr=(tag>>3)&7; }
+		else if(!(tag&0x0008))	{ nr=(((tag>>4)&15)+1)*8; }
+		else if(!(tag&0x0010))	{ nr=(tag>>5)&7; }
+		else if(!(tag&0x0020))	{ nr=(tag>>6)&3; }
+		else if(!(tag&0x0040))	{ nr=(((tag>>7)&511)+1)*8; }	
+		else if(!(tag&0x0080))	{ nr=(tag&0x0100)?((tag>>9)&7):0; }	
+		else if(!(tag&0x0100))	{ nr=(tag>>9)&7; }	
+
 		for(i=0; i<nr; i++)
 			{ *ct++=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_l, prbtab_l); }
 
@@ -398,16 +435,6 @@ int BTM_StfRk_DummyDecodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 	while(1)
 	{
 		tg=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_t, prbtab_t);
-		if(!(tg&0x01))			{ tsz=2; }
-		else if(!(tg&0x02))	{ tsz=3; }
-		else if(!(tg&0x04))	{ tsz=4; }
-		else if(!(tg&0x08))	{ tsz=1; }
-		else if(!(tg&0x10))	{ tsz=1; }
-		else if(!(tg&0x20))	{ tsz=1; }
-		else if(!(tg&0x40))	{ tsz=2; }
-		else if(!(tg&0x80))	{ tsz=2; }
-		tsi=1;
-		
 //		*ct++=tg;
 		if((*ct++)!=tg)
 			break;
@@ -416,9 +443,35 @@ int BTM_StfRk_DummyDecodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 			break;
 		
 		tag=tg;
+		tsi=1;
 
-		if(tg==0x7F)
+		if(!(tg&0x01))
+			{ tsz=2; }
+		else if(!(tg&0x02))
+			{ tsz=3; }
+		else if(!(tg&0x04))
+			{ tsz=4; }
+		else if(!(tg&0x08))
+			{ tsz=1; }
+		else if(!(tg&0x10))
 		{
+			tsz=1;
+			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
+//			*ct++=j;
+			if((*ct++)!=j)
+				break;
+			tag|=j<<8;
+			tsi=2;
+			if(tag&0x0100)
+				tsz=3;
+		}
+		else if(!(tg&0x20))
+			{ tsz=1; }
+		else if(!(tg&0x40))
+			{ tsz=2; }
+		else if(!(tg&0x80))
+		{
+			tsz=2;
 			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_d, prbtab_d);
 //			*ct++=j;
 			if((*ct++)!=j)
@@ -442,14 +495,15 @@ int BTM_StfRk_DummyDecodeBufferPostRp2(byte *obuf, byte *ibuf, int ibsz)
 		if(!tag)
 			break;
 		
-		if(!(tag&0x01))			{ tsz=2; nr=(tag>>1)&7; }
-		else if(!(tag&0x02))	{ tsz=3; nr=(tag>>2)&7; }
-		else if(!(tag&0x04))	{ tsz=4; nr=(tag>>3)&7; }
-		else if(!(tag&0x08))	{ tsz=1; nr=(((tag>>4)&15)+1)*8; }
-		else if(!(tag&0x10))	{ tsz=1; nr=(tag>>5)&7; }
-		else if(!(tag&0x20))	{ tsz=1; nr=(tag>>6)&3; }
-		else if(!(tag&0x40))	{ tsz=2; nr=(((tag>>7)&511)+1)*8; }	
-		else if(!(tag&0x80))	{ nr=(tag&0x0100)?((tag>>9)&7):0; }	
+		if(!(tag&0x0001))		{ tsz=2; nr=(tag>>1)&7; }
+		else if(!(tag&0x0002))	{ tsz=3; nr=(tag>>2)&7; }
+		else if(!(tag&0x0004))	{ tsz=4; nr=(tag>>3)&7; }
+		else if(!(tag&0x0008))	{ tsz=1; nr=(((tag>>4)&15)+1)*8; }
+		else if(!(tag&0x0010))	{ tsz=1; nr=(tag>>5)&7; }
+		else if(!(tag&0x0020))	{ tsz=1; nr=(tag>>6)&3; }
+		else if(!(tag&0x0040))	{ tsz=2; nr=(((tag>>7)&511)+1)*8; }	
+		else if(!(tag&0x0080))	{ nr=(tag&0x0100)?((tag>>9)&7):0; }	
+		else if(!(tag&0x0100))	{ nr=(tag>>9)&7; }	
 		for(i=0; i<nr; i++)
 		{
 			j=BTM_StfRk_ReadAdRiceSTF(ctx, &rk_l, prbtab_l);

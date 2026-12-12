@@ -209,6 +209,67 @@ int TKPE_ApplyBaseRelocs(byte *imgptr, byte *rlc, int szrlc,
 
 					break;
 				}
+
+				if(isriscv || isx3rv)
+				{
+					if(!pboix)
+						break;
+
+					pv=*((u32 *)pdst);
+					if((pv&0xF03F)==0xB006)
+					{
+						pv+=pboix<<22;
+						((u32 *)pdst)[0]=pv;
+						break;
+					}
+
+					if((pv&0x707F)==0x3003)
+					{
+						pv+=pboix<<23;
+						((u32 *)pdst)[0]=pv;
+						break;
+					}
+					
+					pv0=pv;
+					pv1=((u32 *)pdst)[1];
+					pv2=((u32 *)pdst)[2];
+
+					if(	((pv0&0x001F)==0x001A) &&
+						((pv1&0xF03F)==0xB006))
+					{
+						pv0+=(pboix>>8)<<16;
+						pv1+=(pboix&255)<<22;
+						pv1&=~0x80000000U;
+						((u32 *)pdst)[0]=pv0;
+						((u32 *)pdst)[1]=pv1;
+						break;
+					}
+
+					if(	((pv0&0x707F)==0x403F) &&
+						((pv1&0x707F)==0x3003))
+					{
+						pv0+=(pboix>>8)<<20;
+						pv1+=(pboix&255)<<23;
+						((u32 *)pdst)[0]=pv0;
+						((u32 *)pdst)[1]=pv1;
+						break;
+					}
+
+					if(	((pv0&0x007F)==0x0037) &&
+						((pv1&0x707F)==0x0033) &&
+						((pv2&0x707F)==0x3003))
+					{
+						pv0+=((pboix>>9)+((pboix>>8)&1))<<12;
+						pv2+=(pboix&511)<<23;
+						((u32 *)pdst)[0]=pv0;
+						((u32 *)pdst)[2]=pv2;
+						break;
+					}
+
+					__debugbreak();
+					break;
+				}
+
 				__debugbreak();
 				break;
 
@@ -645,17 +706,26 @@ TKPE_ImageInfo *TKPE_LoadDynPE(TK_FILE *fd, int fdoffs,
 	img=tk_malloc_krn(sizeof(TKPE_ImageInfo));
 	memset(img, 0, sizeof(TKPE_ImageInfo));
 
-//	imgsz1=(imgsz+16383)&(~16383);
-	imgsz1=(imgsz+16384+16383)&(~16383);
+	if(is_dll&0x100)
+	{
+		/* Kernel Mode */
+		imgsz1=(imgsz+16383)&(~16383);
+		imgptr=TKMM_PageAlloc(imgsz1);
+	}
+	else
+	{
+	//	imgsz1=(imgsz+16383)&(~16383);
+		imgsz1=(imgsz+16384+16383)&(~16383);
 
-//	i=(TK_GetRandom()*64)&16383;
-	i=(TK_GetRandom16ASLR()*64)&16383;
+	//	i=(TK_GetRandom()*64)&16383;
+		i=(TK_GetRandom16ASLR()*64)&16383;
 
-//	imgptr=TKMM_PageAlloc(imgsz1);
-//	imgptr=TKMM_PageAllocVaMap(imgsz1, TKMM_PROT_RWX,
-//		TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT);
-	imgptr=tk_mmap(0, imgsz1, TKMM_PROT_RWX,
-		TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT, -1, 0);
+	//	imgptr=TKMM_PageAlloc(imgsz1);
+	//	imgptr=TKMM_PageAllocVaMap(imgsz1, TKMM_PROT_RWX,
+	//		TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT);
+		imgptr=tk_mmap(0, imgsz1, TKMM_PROT_RWX,
+			TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT, -1, 0);
+	}
 
 //	memset(imgptr, 0, imgsz1-32);
 	memset(imgptr, 0, imgsz1);
@@ -960,7 +1030,7 @@ void *TKPE_LookupImageDllExport(TKPE_ImageInfo *img, char *name)
 		is32=1;
 	}
 
-	tk_printf("TKPE_LookupImageDllExport: "
+	tk_dbg_printf("TKPE_LookupImageDllExport: "
 		"ENT=%08X EOT=%08X N_Ent=%d N_EOB=%02X\n",
 		rva_exp, sz_exp, n_ent, n_eob);
 	
@@ -969,8 +1039,8 @@ void *TKPE_LookupImageDllExport(TKPE_ImageInfo *img, char *name)
 		j=*(u32 *)(imgptr+rva_ent+i*4);
 		s0=(char *)(imgptr+j);
 
-		tk_printf("TKPE_LookupImageDllExport: Exp, Name RVA=%08X\n", j);
-		tk_printf("TKPE_LookupImageDllExport: Exp, Name=%s\n", s0);
+		tk_dbg_printf("TKPE_LookupImageDllExport: Exp, Name RVA=%08X\n", j);
+		tk_dbg_printf("TKPE_LookupImageDllExport: Exp, Name=%s\n", s0);
 
 		if(!strcmp(s0, name))
 		{
@@ -980,11 +1050,11 @@ void *TKPE_LookupImageDllExport(TKPE_ImageInfo *img, char *name)
 				{ j=(*(u16 *)(imgptr+rva_eot+i*2))-n_eob; }
 			k=*(u32 *)(imgptr+rva_eat+j*4);
 
-			tk_printf("TKPE_LookupImageDllExport: Found Ord=%d RVA=%08X\n",
+			tk_dbg_printf("TKPE_LookupImageDllExport: Found Ord=%d RVA=%08X\n",
 				j, k);
 
 			fcn=imgptr+k;
-			tk_printf("TKPE_LookupImageDllExport: Found Name=%s Ptr=%p\n",
+			tk_dbg_printf("TKPE_LookupImageDllExport: Found Name=%s Ptr=%p\n",
 				s0, fcn);
 
 			return(fcn);
@@ -1395,7 +1465,7 @@ TKPE_ImageInfo *TK_GetImageForIndex(int ix)
 void TK_InstanceImageInTask(TKPE_TaskInfo *task, TKPE_ImageInfo *img)
 {
 	byte *gbrdat, *tlsdat;
-	int ix, gbrsz, tlssz, gbrszcpy;
+	int ix, gbrsz, tlssz, gbrszcpy, taskisknl;
 	int i, j;
 
 	gbrdat=(byte *)TK_PboGbrGetB(task, img->pboix);
@@ -1405,23 +1475,35 @@ void TK_InstanceImageInTask(TKPE_TaskInfo *task, TKPE_ImageInfo *img)
 			{ __debugbreak(); }
 		return;
 	}
+	
+	taskisknl=0;
+	if(!(task->SysCall) || (task->pid==1))
+		taskisknl=1;
 
 	gbrdat=NULL;
 	gbrsz=img->gbr_sz;
 
 	if(gbrsz)
 	{
-//		gbrdat=TKMM_PageAlloc(gbrsz);
-//		gbrdat=TKMM_PageAllocUsc(gbrsz);
-		gbrdat=TKMM_PageAllocVaMap(gbrsz, TKMM_PROT_RW,
-			TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT);
+		if(taskisknl)
+		{
+			gbrdat=TKMM_PageAlloc(gbrsz);
+		}else
+		{
+	//		gbrdat=TKMM_PageAlloc(gbrsz);
+	//		gbrdat=TKMM_PageAllocUsc(gbrsz);
+//			gbrdat=TKMM_PageAllocVaMap(gbrsz, TKMM_PROT_RW,
+//				TKMM_MAP_SHARED|TKMM_MAP_32BIT|TKMM_MAP_DIRECT);
+			gbrdat=TKMM_PageAllocVaMap(gbrsz, TKMM_PROT_RW,
+				TKMM_MAP_SHARED);
 
-		TK_TaskAddPageAlloc(task, gbrdat, gbrsz);
+			TK_TaskAddPageAlloc(task, gbrdat, gbrsz);
+		}
 	}
 	
 	tk_dbg_printf("TK_InstanceImageInTask: "
-		"GBR RVA=%X sz_cpy=%d sz=%d pboix=%d\n",
-		img->gbr_rva, img->gbr_szcpy, gbrsz, img->pboix);
+		"GBR RVA=%X (@%p) sz_cpy=%d sz=%d pboix=%d\n",
+		img->gbr_rva, gbrdat, img->gbr_szcpy, gbrsz, img->pboix);
 	
 	if(gbrdat)
 	{
@@ -1527,11 +1609,19 @@ void *TK_DlOpenB(TKPE_TaskInfo *task, const char *path, int flags)
 	char tbuf[256];
 	TKPE_ImageInfo *img;
 	byte *gbrdat, *tlsdat;
-	int ix, gbrsz, tlssz;
+	int ix, gbrsz, tlssz, taskisknl, isdll;
 	
+	taskisknl=0;
+	if(!(task->SysCall) || (task->pid==1))
+		taskisknl=1;
+
 	TK_TaskGetCwd(task, tbuf, 256);
 
-	ix=TKPE_TryLoadProgramImage((char *)path, tbuf, 1);
+	isdll=1;
+	if(taskisknl)
+		isdll|=0x100;
+
+	ix=TKPE_TryLoadProgramImage((char *)path, tbuf, isdll);
 	if(ix<=0)
 		return(NULL);
 
@@ -1654,4 +1744,46 @@ void *TK_DlGetApiContextWrapB(TKPE_TaskInfo *task, u64 apiname, u64 subname)
 	}
 	
 	return(NULL);
+}
+
+int tk_driverproc_syscall(
+	void *sObj, int uMsg, void *vParm1, void *vParm2)
+{
+	TKPE_TaskInfo *task;
+	task=TK_GetCurrentTask();
+	return(TK_HandleSyscall(task, sObj, uMsg, vParm1, vParm2));
+}
+
+int TK_TryLoadModule(TKPE_TaskInfo *task, const char *path, int flags)
+{
+	TkDriverProc_t fcn;
+	void *args0[8];
+	void *args1[8];
+	void *hdl;
+	int ret;
+	
+	hdl=TK_DlOpenB(task, path, flags);
+	if(!hdl)
+	{
+		return(-1);
+	}
+	
+	fcn=TK_DlSymB(task, hdl, "TkDriverProc", 0);
+	if(!fcn)
+		return(-1);
+	
+	args0[0]=tk_driverproc_syscall;
+	args0[1]=NULL;
+	args0[2]=NULL;
+	args0[3]=NULL;
+	
+	args1[0]=NULL;
+	args1[1]=NULL;
+	args1[2]=NULL;
+	args1[3]=NULL;
+	
+	ret=fcn(NULL, TK_UMSG_INITMODULE, args0, args1);
+	if(ret<0)
+		return(-1);
+	return(0);
 }
