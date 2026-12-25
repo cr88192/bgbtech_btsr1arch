@@ -118,11 +118,23 @@ int BGBCC_JX2_CheckExpandLabel(BGBCC_JX2_Context *ctx)
 		ctx->nlbl=1;
 		ctx->nvlbl=1;
 		ctx->mlbl=i;
+
+		h=0*65521+31;
+		h=h*65521+31;
+		h=(h>>16)&63;
+		ctx->lbl_chn[0]=-1;
+		ctx->lbl_hash[h]=0;
+
+//		h2=(((0*251+0)*251)>>8)&63;
+
+		ctx->lbl_cho[0]=-1;
+		ctx->lbl_hashb[0]=0;
+
 	}
 	
 //	if((ctx->nlbl+1)>=ctx->mlbl)
-	if(((ctx->nlbl+1)>=ctx->mlbl) ||
-		((ctx->nvlbl+1)>=ctx->mlbl))
+	if(((ctx->nlbl+16)>=ctx->mlbl) ||
+		((ctx->nvlbl+16)>=ctx->mlbl))
 	{
 		i=ctx->mlbl+(ctx->mlbl>>1);
 		ctx->lbl_ofs=bgbcc_realloc(ctx->lbl_ofs, i*sizeof(u32));
@@ -224,7 +236,7 @@ int BGBCC_JX2_GetDebugLineForLabel(BGBCC_JX2_Context *ctx,
 int BGBCC_JX2_EmitLabel(BGBCC_JX2_Context *ctx, int lblid)
 {
 	int h, h2, sec, ofs;
-	int i;
+	int i, j, k;
 	
 	if(lblid<=0)
 		return(0);
@@ -264,14 +276,23 @@ int BGBCC_JX2_EmitLabel(BGBCC_JX2_Context *ctx, int lblid)
 
 		i=ctx->nvlbl++;
 
-		if(ctx->lbl_id[i]==lblid)
+		if(!BGBCC_JX2_LabelIsDebugLineP(ctx, lblid))
 		{
-			ctx->sim_voffs=BGBCC_JX2_EmitGetOffs(ctx)-ctx->lbl_ofs[i];
-			if((ctx->sim_voffs!=0) && ctx->is_stable)
-				ctx->is_stable|=2;
-		}else
-		{
-			ctx->is_stable|=6;
+			if(ctx->lbl_id[i]==lblid)
+			{
+				ctx->sim_voffs=BGBCC_JX2_EmitGetOffs(ctx)-ctx->lbl_ofs[i];
+				if((ctx->sim_voffs!=0) && ctx->is_stable)
+				{
+					if(!(ctx->is_simpass&0x60))
+						k=-1;
+					ctx->is_stable|=2;
+				}
+			}else
+			{
+				if(!(ctx->is_simpass&0x60))
+					k=-1;
+				ctx->is_stable|=6;
+			}
 		}
 
 		ctx->lbl_id[i]=lblid;
@@ -287,12 +308,26 @@ int BGBCC_JX2_EmitLabel(BGBCC_JX2_Context *ctx, int lblid)
 		return(i);
 	}
 
-	i=ctx->nlbl;
-	if(ctx->lbl_id[i]==lblid)
+	if(	ctx->is_build_func &&
+		!BGBCC_JX2_LabelIsDebugLineP(ctx, lblid))
 	{
-		ctx->sim_voffs=BGBCC_JX2_EmitGetOffs(ctx)-ctx->lbl_ofs[i];
-		if((ctx->sim_voffs!=0) && ctx->is_stable)
-			ctx->is_stable|=2;
+		i=ctx->nlbl;
+		if(ctx->lbl_id[i]==lblid)
+		{
+			ctx->sim_voffs=BGBCC_JX2_EmitGetOffs(ctx)-ctx->lbl_ofs[i];
+			if((ctx->sim_voffs!=0) && ctx->is_stable)
+				ctx->is_stable|=2;
+		}else
+		{
+//			if(		ctx->lbl_id[i] &&
+//					!(ctx->is_stable&6) &&
+//					!BGBCC_JX2_LabelIsDebugLineP(ctx, ctx->lbl_id[i]) &&
+//					((lblid&CCXL_LBL_GENLLN_ADJMASK)!=CCXL_LBL_GENLLN_NAMEADJ))
+
+			if(!(ctx->is_stable&6))
+				k=-1;
+			ctx->is_stable|=6;
+		}
 	}
 
 	h=lblid*65521+31;
@@ -496,6 +531,117 @@ int BGBCC_JX2_LookupNamedLabel(BGBCC_JX2_Context *ctx, char *name)
 #endif
 }
 
+int BGBCC_JX2_CheckNamedLabelNeedsMangle(char *name)
+{
+	char *s;
+	int c;
+	
+	s=name;
+	while(*s)
+	{
+		c=*s;
+		if(	((c>='a') && (c<='z'))	||
+			((c>='A') && (c<='Z'))	||
+			((c>='0') && (c<='9'))	||
+			(c=='_') || (c=='$')	)
+				{ s++; continue; }
+		break;
+	}
+	
+	if(*s)
+		return(1);
+	return(0);
+}
+
+char *BGBCC_JX2_GenNamedLabelMangle(char *name)
+{
+	char tb[512];
+	char *cs, *ct;
+	int c, c1;
+	
+	cs=name;
+	ct=tb;
+	
+	*ct++='_';
+	*ct++='X';
+	*ct++='_';
+	
+	while(*cs)
+	{
+		c=*cs;
+
+		if(c=='_')
+		{
+			c1=cs[1];
+			if(	((c1>='a') && (c1<='z'))	||
+				((c1>='A') && (c1<='Z'))	)
+			{
+				*ct++=*cs++;
+				*ct++=*cs++;
+				continue;
+			}
+
+			cs++;
+			*ct++='_';
+			*ct++='1';
+			continue;
+		}
+
+		if(	((c>='a') && (c<='z'))	||
+			((c>='A') && (c<='Z'))	||
+			((c>='0') && (c<='9'))	||
+			(c=='_') || (c=='$')	)
+		{
+			*ct++=*cs++;
+			continue;
+		}
+		
+		if(c==';')
+			{ cs++; *ct++='_'; *ct++='2'; continue; }
+		if(c==':')
+			{ cs++; *ct++='_'; *ct++='3'; continue; }
+		if(c=='(')
+			{ cs++; *ct++='_'; *ct++='4'; continue; }
+		if(c==')')
+			{ cs++; *ct++='_'; *ct++='5'; continue; }
+		if(c=='/')
+			{ cs++; *ct++='_'; *ct++='6'; continue; }
+		if(c==',')
+			{ cs++; *ct++='_'; *ct++='7'; continue; }
+		if(c=='.')
+			{ cs++; *ct++='_'; *ct++='8'; continue; }
+		
+		if((c>=0x00) && (c<=0x7F))
+		{
+			cs++;
+			sprintf(ct, "_9%02X", c);
+			ct+=strlen(ct);
+			continue;
+		}
+		
+		c=BGBCP_PeekChar(&cs);
+
+		if((c>=0x0000) && (c<=0xFFFF))
+		{
+			sprintf(ct, "_0%04X", c);
+			ct+=strlen(ct);
+			continue;
+		}
+
+		if((c>=0x00000) && (c<=0xFFFFF))
+		{
+			sprintf(ct, "_0%04X_0%04X",
+				0xD800+((c>>10)&1023),
+				0xDC00+((c>> 0)&1023));
+			ct+=strlen(ct);
+			continue;
+		}
+	}
+	
+	*ct=0;
+	return(bgbcc_strdup(tb));
+}
+
 int BGBCC_JX2_GetNamedLabel(BGBCC_JX2_Context *ctx, char *name)
 {
 	char *s;
@@ -530,6 +676,12 @@ int BGBCC_JX2_GetNamedLabel(BGBCC_JX2_Context *ctx, char *name)
 		{
 				i=-1;
 		}
+	}
+
+	if(BGBCC_JX2_CheckNamedLabelNeedsMangle(name))
+	{
+		s=BGBCC_JX2_GenNamedLabelMangle(name);
+		return(BGBCC_JX2_GetNamedLabel(ctx, s));
 	}
 
 	s=name; h=0;
@@ -587,6 +739,7 @@ int BGBCC_JX2_GetNamedLabel(BGBCC_JX2_Context *ctx, char *name)
 	}
 
 	lbl=BGBCC_JX2_GenLabel(ctx);
+	lbl|=CCXL_LBL_GENLLN_NAMEADJ;
 	ih=((lbl*65521)>>16)&63;
 
 	i=ctx->nlbln++;
@@ -1013,14 +1166,16 @@ int BGBCC_JX2_LookupLabelIndex(
 	}
 //	return(-1);
 
-#if 1
+#if 0
 	for(i=0; i<sctx->nlbl; i++)
 	{
 		if(sctx->lbl_id[i]==lblid)
 			return(i);
 	}
-	return(-1);
+//	return(-1);
 #endif
+
+	return(-1);
 }
 
 int BGBCC_JX2_LookupSimLabelIndex(
@@ -1063,6 +1218,9 @@ int BGBCC_JX2_CheckLabelIsGpRel(
 		return(0);
 
 	if(lblid==sctx->lbl_gbl_ptr)
+		return(0);
+
+	if(!lblid)
 		return(0);
 
 //	i=BGBCC_JX2_LookupLabelIndex(ctx, lblid);

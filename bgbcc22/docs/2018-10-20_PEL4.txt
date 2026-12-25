@@ -348,16 +348,17 @@ Machine:
 * SH-DSP:   0x01A3
 * SH-4:     0x01A6
 * SH-5:     0x01A8
-* RISC-V:   0x5064
+* RISC-V:   0x5064 (64-bit RISC-V)
 * BJX1-32:  0xB132 (Old)
 * BJX1-64:  0xB164 (Old)
 * BJX1-64C: 0xB64C (Old)
 * BJX2-32:  0xB232 (Resv)
 * BJX2-64:  0xB250 (64-bit RISC-V ABI, XG2RV Mode)
 * BJX2-64:  0xB264 (64-bit ABI)
-* BJX2-64:  0xB265 (64-bit ABI, XGPR2 Mode)
+* BJX2-64:  0xB265 (64-bit ABI, XG2 Mode)
 * BJX2-64:  0xB296 (128-bit ABI)
-* BJX2-64:  0xB297 (128-bit ABI, XGPR2 Mode)
+* BJX2-64:  0xB297 (128-bit ABI, XG2 Mode)
+* BJX3/XG3: 0xB253 (64-bit RV64+XG3 Mode)
 
 The Image starts with an 'MZ' header for traditional PE/COFF.
 
@@ -519,6 +520,7 @@ The relocations are given as 16 bit numbers:
 * Low 12 bits: Offset within page.
 * High 4 bits: Relocation Type
 ** 0: None
+*** PEL: Page Advance
 ** 1(HI16): Fixup the high 16 bits of an address
 ** 2(LO16): Fixup the low 16 bits of an address
 ** 3(DIR32): Fixup a 32-bit address (Abs32)
@@ -530,6 +532,9 @@ The relocations are given as 16 bit numbers:
 *** FExx/FFxx: DIR48
 *** 5: RV64: Fixup High-20
 ** 6: BJX2 (XG1): TLS/TBR DISP12 (Azzz)
+*** XG2/XG3/RV64: PBO Index Reloc
+**** Load is fixed up with the PBO Index
+**** Allows a simple Disp10/Disp12 Load, Jumbo-Load, or LUI+ADD+Load
 ** 7: BJX2: PBO/GBR DISP32 (FAzz_zzzz-26zz)  (Deprecated)
 *** 7: RV64: Fixup Low-12 Load
 ** 8: BJX2: PBO/GBR DISP24 (FAzz_zzzz)
@@ -558,9 +563,16 @@ TLS Index:
 * This will be replaced by the relative offset of the corresponding variable.
 
 Relocation 6:
-* Will depend some on what follows.
-* A000: Adjust PBO Index for the Start of the GBR (Negative Displacement).
-* FA00_0000: Adjust for Positive PBO Index.
+* XG1:
+** Will depend some on what follows.
+** A000: Adjust PBO Index for the Start of the GBR (Negative Displacement).
+** FA00_0000: Adjust for Positive PBO Index.
+* XG2:
+** Interpret as a load to apply a PBO Adjustment.
+* XG3/RV64:
+** Interpret as a load to apply a PBO Adjustment.
+** Allow XG3 F1-Load (LD / MOV.Q) or Jumbo-Load
+** Allow RV64 LD, Jumbo LD, or LUI+ADD+LD
 
 Set Tripwire (PBO Only):
 * This address should be set as a tripwire following initialization.
@@ -740,6 +752,19 @@ For the exception handler or unwind entry point:
 In BJX2 PBO Mode, this will encode the base address (generally to the start of the ".data" section or similar), used as the base address for GBR. The size will encode the combined length of these sections in this case.
 
 Using this entry in this way will indicate that the image is intended to operate in PBO Mode, otherwise these entries will be set to zero.
+
+
+Note that in the PBO ABI:
+* ".data" is to start with a self-pointer.
+** Nominally, can also be seen as a pointer holding the start of ".data".
+* For images with DLLs, this pointer will instead point to a table of GP values.
+** The main EXE is always index 0, DLLs get other index values.
+
+A function saves GP and reloads the corresponding index from the table, allowing it to access its own globals regardless of where it is called from.
+
+Within the PBO ABI, it will only be valid to access globals via the approapriate GP value. Using PC-relative addressing to access the ".data" or ".bss" sections will not be valid as this area of memory will not necessarily map to the location actually holding the global variables (and there may be potentially multiple live instances of an EXE or DLL within the address space).
+
+Note however that PC relative addressing will typically be used to access read-only data and sections.
 
 
 === CLR / VM Header ===

@@ -133,6 +133,7 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 	int i, j, k, ka, kf, nogblstore, ftgblstore;
 
 	sctx->vspan_num=0;
+	sctx->vspan_unique=0;
 
 	ctx->cur_func=obj;
 	sctx->use_bp=0;
@@ -384,12 +385,14 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 		{
 			tty=BGBCC_CCXL_MakeTypeID(ctx, CCXL_TY_F);
 			obj->ext->locals[i]->type=tty;
+			obj->ext->locals[i]->regflags|=BGBCC_REGFL_TYPEPROMOTED;
 		}
 		
 		if(BGBCC_CCXL_TypeFloatP(ctx, tty) && sctx->fpu_gfp)
 		{
 			tty=BGBCC_CCXL_MakeTypeID(ctx, CCXL_TY_D);
 			obj->ext->locals[i]->type=tty;
+			obj->ext->locals[i]->regflags|=BGBCC_REGFL_TYPEPROMOTED;
 		}
 
 		if(BGBCC_CCXL_TypeArrayP(ctx, tty))
@@ -874,14 +877,27 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 		k=64;
 
 		if(ctx->optmode==BGBCC_OPT_SPEED2)
+		{
 			k=16;
+			if(sctx->emit_riscv&0x22)
+			{
+//				k=8;
+				k=4;
+			}
+		}
 
 		if(ctx->optmode==BGBCC_OPT_SPEED)
+		{
 //			k=32;
 //			k=24;
 			k=20;
+//			k=12;
 //			k=16;
 //			k=4;
+
+			if(sctx->emit_riscv&0x22)
+				k=12;
+		}
 		if(ctx->optmode==BGBCC_OPT_SIZE)
 			k=96;
 
@@ -946,7 +962,15 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 	}
 
 	if(ctx->optmode==BGBCC_OPT_SPEED2)
+	{
 		sctx->use_egpr|=1;
+	}
+
+	if(obj->regflags&BGBCC_REGFL_GOFAST)
+	{
+		if(sctx->emit_riscv&0x22)
+			sctx->use_egpr|=2;
+	}
 
 	if(sctx->is_fixed32)
 		sctx->use_egpr|=1;
@@ -971,6 +995,10 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 				sctx->use_egpr|=1;
 //				sctx->use_egpr|=3;
 				obj->regflags|=BGBCC_REGFL_GOFAST;
+
+//				if(sctx->emit_riscv&0x22)
+//					sctx->use_egpr|=2;
+
 //				continue;
 			}
 			
@@ -1937,5 +1965,85 @@ int BGBCC_JX2C_SetupFrameLayout(BGBCC_TransState *ctx,
 		sctx->stat_cnt_frm_size++;
 	}
 
+	return(0);
+}
+
+
+int BGBCC_JX2C_SetupFrameMarkStrings_VReg(BGBCC_TransState *ctx,
+	BGBCC_JX2_Context *sctx,
+	ccxl_register sreg,
+	int afl)
+{
+	char *s0;
+	int k;
+
+	if(BGBCC_CCXL_IsRegImmStringP(ctx, sreg))
+	{
+		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
+	
+		s0=BGBCC_CCXL_GetRegImmStringValue(ctx, sreg);
+		if(BGBCC_CCXL_IsRegImmU8StringP(ctx, sreg))
+			k=BGBCC_JX2_EmitGetStrtabLabelUTF8(sctx, s0);
+		else
+			k=BGBCC_JX2_EmitGetStrtabLabelUTF2ASCII(sctx, s0);
+	}
+
+	return(0);
+}
+
+int BGBCC_JX2C_SetupFrameMarkStrings(BGBCC_TransState *ctx,
+	BGBCC_JX2_Context *sctx,
+	BGBCC_CCXL_RegisterInfo *obj)
+{
+	BGBCC_CCXL_VirtOp *vop, *vop1;
+	ccxl_register *args;
+	BGBCC_CCXL_VirtTr *vtr;
+	char *fname, *s0;
+	ccxl_register reg, reg1, treg;
+	ccxl_type tty;
+	s64 regfl, regfl2;
+	int trn;
+	int ni, nf, rcls, noarg, sz, tsz, msz;
+	int i, j, k, n, ka, kf, nogblstore, ftgblstore;
+
+	if(obj->regflags&BGBCC_REGFL_CULL)
+		return(0);
+
+	ctx->cur_func=obj;
+
+	kf=0;
+	for(i=0; i<obj->ext->n_vop; i++)
+	{
+		vop=obj->ext->vop[i];
+
+		if((vop->opn==CCXL_VOP_CALL) ||
+			(vop->opn==CCXL_VOP_OBJCALL) ||
+			(vop->opn==CCXL_VOP_CALL_INTRIN) )
+		{
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->dst, 1);
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srca, 0);
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srcb, 0);
+		
+			n=vop->imm.call.na;
+			args=vop->imm.call.args;
+
+			for(j=0; j<n; j++)
+			{
+				treg=args[j];				
+				BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, treg, 1);
+			}
+		}else
+		{
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->dst, 1);
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srca, 0);
+			BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srcb, 0);
+			if(vop->immty!=CCXL_VOPITY_TRIM)
+			{
+				BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->dstb, 1);
+				BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srcc, 1);
+				BGBCC_JX2C_SetupFrameMarkStrings_VReg(ctx, sctx, vop->srcd, 1);
+			}		
+		}
+	}
 	return(0);
 }

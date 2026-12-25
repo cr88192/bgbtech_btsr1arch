@@ -1006,6 +1006,16 @@ ccxl_status BGBCC_CCXL_GlobalMarkReachable_Func(BGBCC_TransState *ctx,
 			BGBCC_CCXL_GlobalMarkReachableName(ctx, "__va64_arg_l");
 			BGBCC_CCXL_GlobalMarkReachableName(ctx, "__va64_arg_x");
 		}
+
+		if(BGBCC_CCXL_TypeBigEndianP(ctx, obj->ext->locals[i]->type))
+		{
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_128");
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_64");
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_u32");
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_u16");
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_s32");
+			BGBCC_CCXL_GlobalMarkReachableName(ctx, "_bswap_s16");
+		}
 	}
 
 

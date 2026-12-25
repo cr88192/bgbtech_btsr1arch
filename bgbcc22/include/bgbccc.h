@@ -383,6 +383,8 @@ extern "C" {
 #define BGBCC_REGFL_REC_NOGBLSTORE	0x20000000		//Call Graph, No GBLSTORE
 #define BGBCC_REGFL_REC_FTGBLSTORE	0x40000000		//Call Graph fully Traced
 
+#define BGBCC_REGFL_TYPEPROMOTED	BGBCC_REGFL_TYPEACCESSED	//type promoted
+
 
 #define	BGBCC_MAXSTACKOBJ			0x080000	//maximum allowed stack frame
 #define	BGBCC_MAXSTACKFRAME			0x080000	//maximum allowed stack frame
@@ -401,6 +403,8 @@ extern "C" {
 
 #define BGBCC_RSPFL_ISSOURCE		0x0100		//Is used as an input
 #define BGBCC_RSPFL_ISCALLARG		0x0200		//Is a call argument (exclusive)
+
+#define BGBCC_RSPFL_IMMLOAD			0x0400		//Immediate Value Loaded
 
 #ifndef BTK_NAME
 #define BTK_NAME	1

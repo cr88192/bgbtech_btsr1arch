@@ -2383,15 +2383,26 @@ int BGBCC_JX2_EmitCheckAutoLabelNear6_X3(
 	if(szrng<0)
 		return(0);
 
+#if 1
+	if((ctx->simfnsz<=ctx->simfnsz_l1) &&
+		(ctx->simfnsz_l1<=ctx->simfnsz_l2) &&
+		!ctx->is_simpass)
+			szrng=0;
+#endif
+
 	i=BGBCC_JX2_LookupSimLabelIndex(ctx, lbl);
 	if((i>=0) && (ctx->lbl_sec[i]==ctx->sec))
 	{
+		if(i<ctx->nlbl)
+			k=-1;
+
 		j=ctx->lbl_ofs[i];
 
 		k=BGBCC_JX2_EmitGetOffs(ctx);
 
 //		rngb=108;
-		rngb=116;
+//		rngb=116;
+		rngb=120;
 
 		if(i>=ctx->nlbl)
 		{
@@ -2400,6 +2411,9 @@ int BGBCC_JX2_EmitCheckAutoLabelNear6_X3(
 				return(1);
 
 //			return(0);
+
+//			if(ctx->is_stable)
+//				szrng=0;
 
 			if(j<k)
 			{
@@ -2410,7 +2424,8 @@ int BGBCC_JX2_EmitCheckAutoLabelNear6_X3(
 			}
 			
 //			rngb=80-(szrng/2);
-			rngb=96-(szrng/2);
+//			rngb=96-(szrng/2);
+			rngb=104-(szrng/2);
 
 #if 0
 			if(!ctx->is_stable)
@@ -2423,7 +2438,8 @@ int BGBCC_JX2_EmitCheckAutoLabelNear6_X3(
 		}
 			
 		k=BGBCC_JX2_EmitGetOffs(ctx);
-		j=j-(k+4);
+//		j=j-(k+4);
+		j=j-(k+0);
 		if(j<0)j=-j;
 		
 		if(j<rngb)
@@ -2433,6 +2449,9 @@ int BGBCC_JX2_EmitCheckAutoLabelNear6_X3(
 		
 		return(0);
 	}
+	
+	if(!ctx->is_simpass)
+		k=-1;
 	
 	if((ctx->simfnsz>0) && (ctx->simfnsz<112) &&
 		!BGBCC_JX2_LookupNameForLabel(ctx, lbl))
@@ -2622,6 +2641,19 @@ int BGBCC_JX2_EmitCheckAutoLabelNear20B(
 }
 
 
+int BGBCC_JX2_EmitCheckAutoLabelNear23B(
+	BGBCC_JX2_Context *ctx, int lbl, int nmid)
+{
+	int ra;
+	
+	ra=BGBCC_JX2_EmitCheckAutoLabelNearClass(ctx, lbl, nmid);
+	if((ra>0) && (ra<=5))
+		return(ra);
+	if((ra>(16+0)) && (ra<=(16+5)))
+		return(ra);
+	return(0);
+}
+
 int BGBCC_JX2_EmitCheckAutoLabelNear24B(
 	BGBCC_JX2_Context *ctx, int lbl, int nmid)
 {
@@ -2629,6 +2661,8 @@ int BGBCC_JX2_EmitCheckAutoLabelNear24B(
 	
 	ra=BGBCC_JX2_EmitCheckAutoLabelNearClass(ctx, lbl, nmid);
 	if((ra>0) && (ra<=6))
+		return(ra);
+	if((ra>(16+0)) && (ra<=(16+6)))
 		return(ra);
 	return(0);
 }
@@ -2688,6 +2722,9 @@ int BGBCC_JX2_EmitCheckAutoLabelNearClass(
 
 //	if(BGBCC_JX2_ModelIsLabel20P(ctx))
 //		return(1);
+
+	if(!lbl)
+		return(7);
 
 	szrng=ctx->simfnnsz-ctx->simfnmsz;
 	if(szrng<0)szrng=999999;

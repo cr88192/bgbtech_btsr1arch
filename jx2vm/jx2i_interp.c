@@ -2472,6 +2472,10 @@ int BJX2_DbgPrintOp(BJX2_Context *ctx, BJX2_Opcode *op, int fl)
 	case BJX2_NMID_BRLE:
 		psc=2;	break;
 
+	case BJX2_NMID_BRBI:
+	case BJX2_NMID_BRHE:
+		psc=2;	break;
+
 	case BJX2_NMID_BREQL:
 	case BJX2_NMID_BRNEL:
 	case BJX2_NMID_BRGEL:

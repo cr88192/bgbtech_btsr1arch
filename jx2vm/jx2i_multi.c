@@ -67,6 +67,7 @@
 #include "jx2r_spimmc.c"
 
 #include "jx2r_snd_sblk.c"
+#include "jx2r_ethphy.c"
 
 #include "jx2i_gfxcon.c"
 

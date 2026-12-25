@@ -193,7 +193,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	{
 		BGBCC_JX2_EmitLabel(sctx, sctx->lbl_ret_zero);
 		BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_MOV,
-//			0, BGBCC_SH_REG_R2);
 			0, BGBCC_JX2CC_PSREG_RQRET);
 	}
 
@@ -201,8 +200,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	{
 		if(sctx->is_align_wexj&2)
 			{ BGBCC_JX2_EmitPad32AlignLastOp(sctx); }
-
-//		BGBCC_JX2C_ResetFpscrLocal(ctx, sctx);
 		BGBCC_JX2_EmitLabel(sctx, sctx->lbl_ret);
 	}
 
@@ -273,24 +270,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		}else
 			if(sctx->is_addr64)
 		{
-#if 0
-			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_SH_REG_RQ2);
-			BGBCC_JX2C_EmitLoadFrameOfsReg(ctx, sctx, 0, k, BGBCC_SH_REG_RQ2);
-			BGBCC_JX2C_EmitValueCopyRegRegSz(ctx, sctx,
-				BGBCC_SH_REG_RQ2, BGBCC_SH_REG_RQ0, tsz, 8);
-			BGBCC_JX2C_ScratchReleaseReg(ctx, sctx, BGBCC_SH_REG_RQ2);
-#endif
-
-#if 0
-			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_SH_REG_RQ2);
-			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_SH_REG_RQ3);
-			BGBCC_JX2C_EmitLoadFrameOfsReg(ctx, sctx, 0, k, BGBCC_SH_REG_RQ3);
-			BGBCC_JX2C_EmitValueCopyRegRegSz(ctx, sctx,
-				BGBCC_SH_REG_RQ3, BGBCC_SH_REG_RQ2, tsz, 8);
-			BGBCC_JX2C_ScratchReleaseReg(ctx, sctx, BGBCC_SH_REG_RQ3);
-			BGBCC_JX2C_ScratchReleaseReg(ctx, sctx, BGBCC_SH_REG_RQ2);
-#endif
-
 #if 1
 			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_JX2CC_PSREG_RQRET);
 			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_JX2CC_PSREG_RQTHIS);
@@ -305,13 +284,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		}else
 		{
 			BGBCC_DBGBREAK
-#if 0
-//			BGBCC_JX2C_ScratchSafeStompReg(ctx, sctx, BGBCC_SH_REG_R2);
-//			BGBCC_JX2C_EmitLoadFrameOfsReg(ctx, sctx, 0, k, BGBCC_SH_REG_R2);
-//			BGBCC_JX2C_EmitValueCopyRegRegSz(ctx, sctx,
-//				BGBCC_SH_REG_R2, BGBCC_SH_REG_R0, tsz, 4);
-//			BGBCC_JX2C_ScratchReleaseReg(ctx, sctx, BGBCC_SH_REG_R2);
-#endif
 		}
 	}
 
@@ -346,7 +318,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		BGBCC_JX2C_EmitLoadFrameOfsReg(ctx, sctx, 0, k, BGBCC_JX2CC_PSREG_TS0);
 		BGBCC_JX2_EmitRelocTy(sctx, obj->fxoffs, BGBCC_SH_RLC_SECTOKEN);
 		BGBCC_JX2_EmitLoadRegImm64P(sctx, BGBCC_JX2CC_PSREG_TS1,
-//			0x1234567890ABCDEFLL);
 			sctx->frm_val_sectoken);
 
 		if(sctx->emit_riscv&0x11)
@@ -372,8 +343,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		}
 	}
 
-//	BGBCC_JX2C_ResetFpscrDefaults(ctx, sctx);
-
 	BGBCC_JX2C_CalcFrameEpiKey(ctx, sctx, obj, 2, &epik, &epix);
 //	epix=(((((u64)epik)+1)*2147483647LL)>>32)&1023;
 	epilbl=sctx->epihash_lbl[epix];
@@ -386,8 +355,109 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 #endif
 
 #if 1
-//	BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
+	if(	!(obj->flagsint&BGBCC_TYFL_INTERRUPT) &&
+		!(obj->flagsint&BGBCC_TYFL_SYSCALL) &&
+//		!(obj->regflags&BGBCC_REGFL_ALIASPTR) &&
+		(sctx->frm_size<=1920) &&
+		!epik)
+	{
+		/* Short-path the simple case epilog. */
+#if 1
+		if(!(sctx->is_leaf&1))
+		{
+			j=0;
+			k=sctx->frm_offs_save;
 
+			for(i=0; i<64; i++)
+			{
+				if(i==15)
+					continue;
+
+				if(sctx->reg_save&(1ULL<<i))
+				{
+					k+=8;
+				}
+			}
+
+			if(sctx->is_pbo && !(sctx->is_pbo&2) &&
+				(obj->regflags&BGBCC_REGFL_ALIASPTR))
+			{
+				if(sctx->has_fmovc || (sctx->emit_riscv&0x33))
+				{
+					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
+						BGBCC_SH_REG_SP, (k-j),
+						BGBCC_SH_REG_GBR);
+				}else
+				{
+					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
+						BGBCC_SH_REG_SP, (k-j),
+						BGBCC_JX2CC_PSREG_TS0);
+					BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
+						BGBCC_JX2CC_PSREG_TS0, BGBCC_SH_REG_GBR);
+				}
+				k+=8;
+			}
+
+			BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
+				BGBCC_SH_REG_SP, (k-j),
+				BGBCC_JX2CC_PSREG_RTSLR);
+		}
+#endif
+
+		j=0;
+		k=sctx->frm_offs_save;
+	
+		for(i=0; i<64; i++)
+		{
+			if(i==15)
+				continue;
+
+#if 1
+			if(sctx->has_pushx2 && !(i&1))
+			{
+				if(((sctx->reg_save&(3ULL<<i))==(3ULL<<i)) &&
+					(i!=14) && (i!=31) && (i!=63))
+				{
+					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVX2,
+						BGBCC_SH_REG_SP, (k-j),
+						BGBCC_SH_REG_R0+i);
+					k+=16;
+					i++;
+					continue;
+				}
+			}
+#endif
+
+			if(sctx->reg_save&(1ULL<<i))
+			{
+				BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
+					BGBCC_SH_REG_SP, (k-j),
+					BGBCC_SH_REG_R0+i);
+				k+=8;
+			}
+		}
+
+		k=sctx->frm_size;
+		BGBCC_JX2_EmitOpImmReg(sctx,
+			BGBCC_SH_NMID_ADD, k, BGBCC_SH_REG_SP);
+
+		BGBCC_JX2_EmitOpReg(sctx,
+			BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
+
+		BGBCC_JX2_EmitFlushIndexImmBasic(sctx);
+		BGBCC_JX2C_EmitLabelFlushRegisters(ctx, sctx);
+
+		if(sctx->is_leaf==2)
+			sctx->is_leaf=1;
+
+		co=BGBCC_JX2_EmitGetOffs(sctx);
+		sctx->fnsz_epi=co-bo;
+
+		return(0);
+	}
+#endif
+
+#if 1
 	k=sctx->frm_offs_save;
 	p0=BGBCC_JX2_TryEmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
 		k, BGBCC_SH_REG_SP);
@@ -437,47 +507,22 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 			{ BGBCC_JX2_EmitPad32AlignLastOp(sctx); }
 
 		l=sctx->epihash_rov++;
-//		sprintf(tb, "__epilog.%04X.%016llX", l, epik);
 		sprintf(tb, "__epilog_%04X_%012llX", l, epik);
 
-//		epilbl=BGBCC_JX2_GenLabel(sctx);
 		epilbl=BGBCC_JX2_GetNamedLabel(sctx, tb);
 		BGBCC_JX2_EmitLabel(sctx, epilbl);
 
 		sctx->epihash_key[epix]=epik;
 		sctx->epihash_lbl[epix]=epilbl;
+	}else if(!(sctx->is_simpass&0x60) && epik)
+	{
+		l=sctx->epihash_rov;
+		sprintf(tb, "__epilog_%04X_%012llX", l, epik);
+		epilbl=BGBCC_JX2_GetNamedLabel(sctx, tb);
+		BGBCC_JX2_EmitLabel(sctx, epilbl);
 	}
 #endif
 
-//	BGBCC_JX2_EmitWord(sctx, 0x0848);	//Debug, Clear Token
-
-#if 0
-//	for(i=0; i<16; i++)
-//	for(i=0; i<32; i++)
-	for(i=0; i<64; i++)
-	{
-		if(sctx->freg_save&(1ULL<<i))
-		{
-			BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP,
-				BGBCC_SH_REG_FR0+i);
-			k+=8;
-
-//			BGBCC_JX2_EmitOpLdIncRegReg(sctx, BGBCC_SH_NMID_FMOVS,
-//				BGBCC_SH_REG_SP, BGBCC_SH_REG_FR0+i);
-//			k+=4;
-		}
-	}
-
-	if(sctx->use_fpr && !sctx->no_fpu && !sctx->fpu_gfp)
-	{
-//		BGBCC_JX2_EmitOpLdIncRegReg(sctx, BGBCC_SH_NMID_LDSL,
-//			BGBCC_SH_REG_SP, BGBCC_SH_REG_FPSCR);
-//		k+=sctx->is_addr64?8:4;
-	}
-#endif
-
-//	if(	(ctx->optmode==BGBCC_OPT_SPEED) ||
-//		(ctx->optmode==BGBCC_OPT_SPEED2) )
 	if(1)
 	{
 		j=k;
@@ -489,12 +534,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		{
 			for(i=0; i<64; i++)
 			{
-#if 0
-				if(!(sctx->has_xgpr&1) && (i>=32))
-					continue;
-				if(!(sctx->has_bjx1egpr) && (i>=16))
-					continue;
-#endif
 				if(i==15)
 					continue;
 
@@ -519,28 +558,17 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 
 		j=k;
 	
-	//	for(i=0; i<15; i++)
-//		for(i=0; i<32; i++)
 		for(i=0; i<64; i++)
 		{
-#if 0
-			if(!(sctx->has_xgpr&1) && (i>=32))
-				continue;
-			if(!(sctx->has_bjx1egpr) && (i>=16))
-				continue;
-#endif
 			if(i==15)
 				continue;
 
 #if 1
 			if(sctx->has_pushx2 && !(i&1))
-//			if(0)
 			{
 				if(((sctx->reg_save&(3ULL<<i))==(3ULL<<i)) &&
 					(i!=14) && (i!=31) && (i!=63))
 				{
-//					BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POPX2,
-//						BGBCC_SH_REG_R0+i);
 					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVX2,
 						BGBCC_SH_REG_SP, (k-j),
 						BGBCC_SH_REG_R0+i);
@@ -553,8 +581,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 
 			if(sctx->reg_save&(1ULL<<i))
 			{
-//				BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP,
-//					BGBCC_SH_REG_RQ0+i);
 				BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
 					BGBCC_SH_REG_SP, (k-j),
 					BGBCC_SH_REG_R0+i);
@@ -562,18 +588,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 			}
 		}
 
-#if 0
-		if((sctx->frm_offs_sectoken) && !epik)
-		{
-			BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_REGCHKC,
-				BGBCC_SH_REG_R16);
-		}
-#endif
-
-//		if(	!(obj->flagsint&BGBCC_TYFL_INTERRUPT) &&
-//			!(obj->flagsint&BGBCC_TYFL_SYSCALL) &&
-//			!(sctx->is_leaf&1)	)
-//		if(0)
 		if(	!(obj->flagsint&BGBCC_TYFL_INTERRUPT) &&
 			!(obj->flagsint&BGBCC_TYFL_SYSCALL))
 		{
@@ -626,36 +640,16 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 				if(((k+16)!=sctx->frm_size) && !sctx->is_simpass)
 					{ BGBCC_DBGBREAK; }
 
-//				if(sctx->has_pushx2)
-				if(0)
-				{
-//					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVX2,
-//						BGBCC_SH_REG_SP, (k-j),
-//						BGBCC_SH_REG_R18);
-				}else
+				if(1)
 				{
 					if(sctx->has_fmovc)
 					{
-#if 0
-						BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
-							BGBCC_SH_REG_SP, (k-j)+8,
-							BGBCC_SH_REG_R1);
-#endif
 						BGBCC_JX2_EmitOpLdRegDispReg(sctx,
 							BGBCC_SH_NMID_MOVC,
 							BGBCC_SH_REG_SP, (k-j)+0,
 							BGBCC_SH_REG_GBR);
-//						BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVC,
-//							BGBCC_SH_REG_SP, (k-j)+8,
-//							BGBCC_SH_REG_PR);
 					}else
 					{
-#if 0
-						BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
-							BGBCC_SH_REG_SP, (k-j)+8,
-	//						BGBCC_SH_REG_R19);
-							BGBCC_SH_REG_R1);
-#endif
 						BGBCC_JX2_EmitOpLdRegDispReg(sctx,
 							BGBCC_SH_NMID_MOVQ,
 							BGBCC_SH_REG_SP, (k-j)+0,
@@ -669,63 +663,29 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 
 				if(sctx->has_fmovc)
 				{
-//					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_RTS);
 					BGBCC_JX2_EmitOpReg(sctx,
-//						BGBCC_SH_NMID_JMP, BGBCC_SH_REG_R1);
 						BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
-//					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 				}else
 				{
 					BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
 						BGBCC_JX2CC_PSREG_TS0, BGBCC_SH_REG_GBR);
-//					BGBCC_JX2_EmitOpReg(sctx,
-//						BGBCC_SH_NMID_JMP, BGBCC_SH_REG_R19);
 					BGBCC_JX2_EmitOpReg(sctx,
-//						BGBCC_SH_NMID_JMP, BGBCC_SH_REG_R1);
 						BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
-//					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 				}
 			}else
 			{
 				if(((k+8)!=sctx->frm_size) && !sctx->is_simpass)
 					{ BGBCC_DBGBREAK; }
 
-//				if(sctx->has_fmovc)
-				if(0)
-				{
-					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVC,
-						BGBCC_SH_REG_SP, (k-j),
-						BGBCC_SH_REG_PR);
-					k+=8;
+				k+=8;
 
-					BGBCC_JX2_EmitOpImmReg(sctx,
-						BGBCC_SH_NMID_ADD,
-						k-j, BGBCC_SH_REG_SP);
+				BGBCC_JX2_EmitOpImmReg(sctx,
+					BGBCC_SH_NMID_ADD,
+					k-j, BGBCC_SH_REG_SP);
 
-					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_RTS);
-//					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
-				}else
-				{
-#if 0
-					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
-						BGBCC_SH_REG_SP, (k-j),
-						BGBCC_SH_REG_R1);
-#endif
-					k+=8;
-
-					BGBCC_JX2_EmitOpImmReg(sctx,
-						BGBCC_SH_NMID_ADD,
-						k-j, BGBCC_SH_REG_SP);
-
-					BGBCC_JX2_EmitOpReg(sctx,
-						BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
-//					BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
-				}
+				BGBCC_JX2_EmitOpReg(sctx,
+					BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
 			}
-
-
-//			BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP, BGBCC_SH_REG_PR);
-//			BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_RTE);
 
 			BGBCC_JX2_EmitFlushIndexImmBasic(sctx);
 			BGBCC_JX2C_EmitLabelFlushRegisters(ctx, sctx);
@@ -747,57 +707,7 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		}
 	}else
 	{
-
 		BGBCC_DBGBREAK
-
-#if 0
-	//	for(i=0; i<15; i++)
-//		for(i=0; i<32; i++)
-		for(i=0; i<64; i++)
-		{
-			if(!(sctx->has_xgpr&1) && (i>=32))
-				continue;
-			if(!(sctx->has_bjx1egpr) && (i>=16))
-				continue;
-			if(i==15)
-				continue;
-
-	#if 1
-			if(sctx->has_pushx2 && !(i&1))
-	//		if(0)
-			{
-				if(((sctx->reg_save&(3ULL<<i))==(3ULL<<i)) &&
-					(i!=14) && (i!=31) && (i!=63))
-				{
-					BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POPX2,
-						BGBCC_SH_REG_R0+i);
-					k+=sctx->is_addr64?16:8;
-					i++;
-					continue;
-				}
-			}
-	#endif
-
-			if(sctx->reg_save&(1ULL<<i))
-			{
-				if(sctx->is_addr64)
-	//			if(1)
-				{
-					BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP,
-						BGBCC_SH_REG_RQ0+i);
-					k+=8;
-				}else
-				{
-	//				BGBCC_JX2_EmitOpLdIncRegReg(sctx, BGBCC_SH_NMID_MOVL,
-	//					BGBCC_SH_REG_SP, BGBCC_SH_REG_R0+i);
-					BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP,
-						BGBCC_SH_REG_R0+i);
-					k+=4;
-				}
-			}
-		}
-#endif
-
 	}
 
 	sctx->sreg_live		= 0;
@@ -809,8 +719,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 			{ BGBCC_DBGBREAK }
 
 	j=k;
-
-
 
 
 #if 1
@@ -1006,7 +914,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		if(sctx->has_pushx2)
 		{
 #if 1
-
 			if(!(sctx->emit_riscv&0x11))
 			{
 				BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
@@ -1123,31 +1030,7 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 				}
 			}
 #endif
-
-#if 0
-			for(i=0; i<8; i++)
-			{
-				BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_SP, (k-j),
-					BGBCC_SH_REG_R0+i);
-				k+=8;
-			}
-
-			if(sctx->has_bjx1egpr)
-			{
-				for(i=16; i<24; i++)
-				{
-					BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
-						BGBCC_SH_REG_SP, (k-j),
-						BGBCC_SH_REG_R0+i);
-					k+=8;
-				}
-			}
-#endif
 		}
-
-//		BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
-//			k-j, BGBCC_SH_REG_SP);
 #endif
 	}
 
@@ -1156,8 +1039,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	{
 		if(!sctx->has_fmovc)
 		{
-	//		BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
-	//			BGBCC_SH_REG_R1, BGBCC_SH_REG_TEA);
 			BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
 				BGBCC_JX2CC_PSREG_ALTLR,
 				BGBCC_SH_REG_SP, 0);
@@ -1165,8 +1046,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	}
 #endif
 
-//	if(sctx->is_pbo)
-//	if(sctx->is_pbo && (obj->regflags&BGBCC_REGFL_ALIASPTR))
 	if((sctx->is_pbo && !(sctx->is_pbo&2) &&
 		(obj->regflags&BGBCC_REGFL_ALIASPTR)) ||
 		(obj->flagsint&BGBCC_TYFL_INTERRUPT))
@@ -1186,13 +1065,7 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 				BGBCC_JX2CC_PSREG_ALTLR, BGBCC_SH_REG_GBR);
 		}
 		k+=8;
-
-//		BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP, BGBCC_SH_REG_GBR);
-//		k+=sctx->is_addr64?8:4;
 	}
-
-//	BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
-//		k-j, BGBCC_SH_REG_SP);
 
 	if(	sctx->regalc_live || sctx->fregalc_live ||
 		sctx->sreg_live || sctx->sfreg_live)
@@ -1229,11 +1102,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		}
 
 		k+=8;
-
-//		if(sctx->is_addr64)
-//			k+=8;
-//		else
-//			k+=4;
 	}
 
 #if 1
@@ -1260,16 +1128,12 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	{
 		if(!sctx->has_fmovc)
 		{
-	//		BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
-	//			BGBCC_SH_REG_TEA, BGBCC_SH_REG_R1);
 			BGBCC_JX2_EmitOpLdRegDispReg(sctx, BGBCC_SH_NMID_MOVQ,
 				BGBCC_SH_REG_SP, 0,
 				BGBCC_JX2CC_PSREG_ALTLR);
 		}
 	}
 #endif
-
-//	BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 
 	BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
 		k-j, BGBCC_SH_REG_SP);
@@ -1281,10 +1145,6 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	if((obj->flagsint&BGBCC_TYFL_INTERRUPT) ||
 		(obj->flagsint&BGBCC_TYFL_SYSCALL))
 	{
-//		BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP, BGBCC_SH_REG_PR);
-//		BGBCC_JX2_EmitOpRegReg(sctx, BGBCC_SH_NMID_MOV,
-//			BGBCC_SH_REG_R1, BGBCC_SH_REG_PR);
-
 		BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 		BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 
@@ -1298,13 +1158,7 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 	else
 		if(!(sctx->is_leaf&1))
 	{
-
 		BGBCC_DBGBREAK
-
-//		BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_POP, BGBCC_SH_REG_PC);
-//		BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_RET);
-		BGBCC_JX2_EmitOpReg(sctx, BGBCC_SH_NMID_JMP, BGBCC_SH_REG_R1);
-
 	}else
 	{
 //		if(BGBCC_JX2_CheckPipelineMin(sctx, 4))
@@ -1315,29 +1169,19 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		{
 			BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_RTS);
 		}
-//		BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 	}
 
 	if(	sctx->regalc_live || sctx->fregalc_live ||
 		sctx->sreg_live || sctx->sfreg_live)
 			{ BGBCC_DBGBREAK }
 
-#if 0
-	ob=BGBCC_JX2_EmitGetOffs(ctx);
-	ov=BGBCC_JX2_EmitGetOffsWord(ctx, ob);
-	BGBCC_JX2_EmitSetOffsWord(ctx, ob, ov);
-#endif
-
 	BGBCC_JX2_EmitFlushIndexImmBasic(sctx);
-//	BGBCC_JX2_EmitFlushIndexImm16(sctx);
-//	BGBCC_JX2_EmitFlushIndexImm32(sctx);
 	BGBCC_JX2C_EmitLabelFlushRegisters(ctx, sctx);
 
 	BGBCC_JX2C_EmitEpilogFlushRegisters(ctx, sctx);
 
 	if(sctx->is_leaf==2)
 		sctx->is_leaf=1;
-//	sctx->is_leaf=0;
 
 	co=BGBCC_JX2_EmitGetOffs(sctx);
 	sctx->fnsz_epi=co-bo;

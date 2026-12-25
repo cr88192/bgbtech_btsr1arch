@@ -1573,6 +1573,13 @@ int mfl;
 {"shar.q",		BGBCC_SH_NMID_SHARQ},
 {"shlr.q",		BGBCC_SH_NMID_SHLRQ},
 
+{"bswap.l",		BGBCC_SH_NMID_BSWAPL},
+{"bswap.q",		BGBCC_SH_NMID_BSWAPQ},
+{"bswap.w",		BGBCC_SH_NMID_BSWAPW},
+{"bswap.x",		BGBCC_SH_NMID_BSWAPX},
+{"bswapu.l",	BGBCC_SH_NMID_BSWAPUL},
+{"bswapu.w",	BGBCC_SH_NMID_BSWAPUW},
+
 {"cmpxeq",		BGBCC_SH_NMID_CMPXEQ},
 {"cmpxgt",		BGBCC_SH_NMID_CMPXGT},
 {"addx",		BGBCC_SH_NMID_ADDX},

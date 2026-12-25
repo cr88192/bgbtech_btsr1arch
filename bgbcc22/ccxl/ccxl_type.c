@@ -2477,6 +2477,12 @@ bool BGBCC_CCXL_TypeVec128P(
 	return(false);
 }
 
+bool BGBCC_CCXL_TypeX128P(
+	BGBCC_TransState *ctx, ccxl_type ty)
+{
+	return(BGBCC_CCXL_TypeVec128P(ctx, ty));
+}
+
 bool BGBCC_CCXL_TypeVec256P(
 	BGBCC_TransState *ctx, ccxl_type ty)
 {

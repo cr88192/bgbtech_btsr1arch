@@ -61,7 +61,8 @@ int BGBCC_JX2C_CalcFrameEpiKey(BGBCC_TransState *ctx,
 	*repik=0;
 	*repix=0;
 
-	if(sctx->is_simpass)
+//	if(sctx->is_simpass)
+	if((sctx->is_simpass&0x60))
 		return(0);
 
 //	if(!sctx->has_bjx1jmp)
@@ -72,10 +73,10 @@ int BGBCC_JX2C_CalcFrameEpiKey(BGBCC_TransState *ctx,
 			return(0);
 
 	/* Don't compress prologs/epilogs for hot-path functions. */
-	if(obj->regflags&BGBCC_REGFL_GOFAST)
+//	if(obj->regflags&BGBCC_REGFL_GOFAST)
 //	if(	(obj->regflags&BGBCC_REGFL_GOFAST) &&
 //		(ctx->optmode!=BGBCC_OPT_SIZE))
-		return(0);
+//		return(0);
 
 
 //	if(ctx->optmode==BGBCC_OPT_SPEED)
@@ -172,6 +173,11 @@ int BGBCC_JX2C_CalcFrameEpiKey(BGBCC_TransState *ctx,
 				bcm=5;
 	if(ctx->optmode==BGBCC_OPT_SIZE)
 		bcm=4;
+
+	if(obj->regflags&BGBCC_REGFL_GOFAST)
+	{
+		bcm=9;
+	}
 
 	bc=BGBCC_JX2C_CalcBitCount(epik);
 //	if(bc<6)
@@ -304,7 +310,7 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 	BGBCC_JX2_Context *sctx, int fl, int *rfl2)
 {
 	int rja[64], perm[64];
-	int i0, i1, pn;
+	int i0, i1, pn, bo;
 	int i, j, k, n, fl2;
 
 //	if(	(ctx->optmode==BGBCC_OPT_SPEED) ||
@@ -326,15 +332,8 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 		for(i=0; i<64; i++)
 			rja[i]=-1;
 
-//		for(i=31; i>0; i--)
 		for(i=63; i>0; i--)
 		{
-#if 0
-			if(!(sctx->has_xgpr&1) && (i>=32))
-				continue;
-			if(!(sctx->has_bjx1egpr) && (i>=16))
-				continue;
-#endif
 			if(i==15)
 				continue;
 
@@ -363,11 +362,22 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 			}
 		}
 
+		if(!(sctx->emit_riscv&0x11) || ((k*4)>1920))
+			fl&=~16;
+
 //		BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 
-		BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
-			-k*4, BGBCC_SH_REG_SP);
-		n++;
+		if(fl&16)
+//		if(0)
+		{
+			bo=-k*4;
+		}else
+		{
+			bo=0;
+			BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
+				-k*4, BGBCC_SH_REG_SP);
+			n++;
+		}
 			
 		j=0;
 
@@ -378,7 +388,7 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 				j+=2;
 				/* Save LR via RQ1 Direct, RV/XG3 */
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_RQ1, BGBCC_SH_REG_SP, (k-j)*4);
+					BGBCC_SH_REG_RQ1, BGBCC_SH_REG_SP, bo+(k-j)*4);
 				n++;
 			}else
 			{
@@ -390,7 +400,7 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 		{
 			j+=2;
 			BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-				BGBCC_JX2CC_PSREG_ALTLR, BGBCC_SH_REG_SP, (k-j)*4);
+				BGBCC_JX2CC_PSREG_ALTLR, BGBCC_SH_REG_SP, bo+(k-j)*4);
 			n++;
 		}
 
@@ -400,22 +410,22 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 			if(sctx->emit_riscv&0x11)
 			{
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_R7, BGBCC_SH_REG_SP, ((k-j)+2)*4);
+					BGBCC_SH_REG_R7, BGBCC_SH_REG_SP, bo+((k-j)+2)*4);
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_R6, BGBCC_SH_REG_SP, ((k-j)+0)*4);
+					BGBCC_SH_REG_R6, BGBCC_SH_REG_SP, bo+((k-j)+0)*4);
 				n+=2;
 			}else
 				if(sctx->has_pushx2)
 			{
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVX2,
-					BGBCC_SH_REG_R18, BGBCC_SH_REG_SP, (k-j)*4);
+					BGBCC_SH_REG_R18, BGBCC_SH_REG_SP, bo+(k-j)*4);
 				n++;
 			}else
 			{
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_R19, BGBCC_SH_REG_SP, ((k-j)+2)*4);
+					BGBCC_SH_REG_R19, BGBCC_SH_REG_SP, bo+((k-j)+2)*4);
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_R18, BGBCC_SH_REG_SP, ((k-j)+0)*4);
+					BGBCC_SH_REG_R18, BGBCC_SH_REG_SP, bo+((k-j)+0)*4);
 				n+=2;
 			}
 		}
@@ -423,36 +433,21 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 		pn=BGBCC_JX2C_EmitFrameProlog_GenBestPerm(rja, perm);
 		
 #if 1
-//		for(i=31; i>0; i--)
-//		for(i=63; i>0; i--)
-//		for(i0=63; i0>0; i0--)
 		for(i0=0; i0<pn; i0++)
 		{
-//			if(!(sctx->has_xgpr&1) && (i>=32))
-//				continue;
-//			if(!(sctx->has_bjx1egpr) && (i>=16))
-//				continue;
-//			if(i==15)
-//				continue;
-
-//			if(!(sctx->reg_vsave&((2ULL<<i)-1)))
-//				break;
-
-//			i=i0^2;
 			i=perm[i0];
 
 			if(rja[i]<0)
 				continue;
 
 			if(sctx->has_pushx2 && (i&1))
-//			if(0)
 			{
 				if((sctx->reg_vsave&(3ULL<<(i-1)))==(3ULL<<(i-1)))
 				{
 					sctx->reg_save|=(3ULL<<(i-1));
 					j=rja[i];
 					BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVX2,
-						BGBCC_SH_REG_R0+(i-1), BGBCC_SH_REG_SP, (k-j)*4);
+						BGBCC_SH_REG_R0+(i-1), BGBCC_SH_REG_SP, bo+(k-j)*4);
 					n++;
 					i--;
 					continue;
@@ -464,7 +459,7 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 				j=rja[i];
 				sctx->reg_save|=(1ULL<<i);
 				BGBCC_JX2_EmitOpRegStRegDisp(sctx, BGBCC_SH_NMID_MOVQ,
-					BGBCC_SH_REG_R0+i, BGBCC_SH_REG_SP, (k-j)*4);
+					BGBCC_SH_REG_R0+i, BGBCC_SH_REG_SP, bo+(k-j)*4);
 				n++;
 			}
 		}
@@ -472,10 +467,13 @@ int BGBCC_JX2C_EmitFrameProlog_PushRegs(BGBCC_TransState *ctx,
 		
 		if(n>=6)
 			fl2|=1;
+		if(bo)
+			fl2|=16;
 
 		if(rfl2)
 			*rfl2=fl2;
 
+//		return(k+bo);
 		return(k);
 	}
 
@@ -852,8 +850,9 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 	BGBCC_CCXL_VirtOp *vop;
 	BGBCC_JX2_VarSpan *vsp, *vsp1;
 	BGBCC_JX2_VarSpan2 *vspb;
+	char *s0, *s1;
 	int bo, co, pr0;
-	int p0, vaix, cnt, maxrsv, ismaxrsv, maxvalidrsv;
+	int p0, vaix, cnt, maxrsv, ismaxrsv, maxvalidrsv, maxuniqrsv;
 	int ni, nf, rcls, ob, ov;
 	u64 epik;
 	int epix, epilbl, epij;
@@ -862,6 +861,7 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 
 	ctx->cur_func=obj;
 	ctx->cur_vtr=NULL;
+	fl2=0;
 
 	reg1=sctx->regalc_map[0];
 	if(((s64)reg1.val)<0)
@@ -925,24 +925,41 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 	epij=0;
 	if(epilbl>0)
 	{
-//		epij=BGBCC_JX2_EmitCheckAutoLabelNear16B(sctx, epilbl, 
-		epij=BGBCC_JX2_EmitCheckAutoLabelNear20B(sctx, epilbl, 
-			BGBCC_SH_NMID_BSR);
-		if(epij<=0)epilbl=0;
+		if(sctx->emit_riscv&0x22)
+		{
+	//		epij=BGBCC_JX2_EmitCheckAutoLabelNear16B(sctx, epilbl, 
+			epij=BGBCC_JX2_EmitCheckAutoLabelNear23B(sctx, epilbl, 
+				BGBCC_SH_NMID_BSR);
+			if(epij<=0)epilbl=0;
+		}else
+		{
+	//		epij=BGBCC_JX2_EmitCheckAutoLabelNear16B(sctx, epilbl, 
+			epij=BGBCC_JX2_EmitCheckAutoLabelNear20B(sctx, epilbl, 
+				BGBCC_SH_NMID_BSR);
+			if(epij<=0)epilbl=0;
+		}
 	}
 
-	if(!sctx->is_simpass && epik && (epilbl<=0))
+//	if(!sctx->is_simpass && epik && (epilbl<=0))
+	if(epik && (epilbl<=0))
 	{
 		epij=3;
 
-		l=sctx->eprhash_rov++;
+		if(!sctx->is_simpass)
+			l=sctx->eprhash_rov++;
+		else
+			l=sctx->eprhash_rov;
 //		sprintf(tb, "__prolog.%04X.%016llX", l, epik);
 		sprintf(tb, "__prolog_%04X_%012llX", l, epik);
 
 //		epilbl=BGBCC_JX2_GenLabel(sctx);
 		epilbl=BGBCC_JX2_GetNamedLabel(sctx, tb);
-		sctx->eprhash_key[epix]=epik;
-		sctx->eprhash_lbl[epix]=epilbl;
+
+		if(!sctx->is_simpass)
+		{
+			sctx->eprhash_key[epix]=epik;
+			sctx->eprhash_lbl[epix]=epilbl;
+		}
 
 		if(sctx->is_align_wexj&2)
 			{ BGBCC_JX2_EmitPad32AlignLastOp(sctx); }
@@ -1020,6 +1037,7 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 	{
 //		sctx->lbl_ret=BGBCC_JX2_GenLabelTemp(sctx);
 		sctx->lbl_ret=BGBCC_JX2_GenLabel(sctx);
+		obj->ext->t_lbl_ret=sctx->lbl_ret;
 //		sctx->lbl_ret_zero=0;
 	}
 
@@ -1112,9 +1130,15 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 	}
 #endif
 
+	s0=bgbcc_strtab_i(obj->name_ix);
+	if(s0 && !bgbcc_jx2c_strcmp(s0, "R_DrawColumn"))
+		{ k=-1; }
+	if(s0 && !bgbcc_jx2c_strcmp(s0, "__get_stderr"))
+		{ k=-1; }
+
 	if(sctx->emit_riscv&0x33)
 	{
-		/* RISC-V and XG2RV */
+		/* RISC-V and XG2RV/XG3 */
 		sctx->vsp_rsv=8;
 
 		if(ctx->cur_func->regflags&BGBCC_REGFL_HAS128)
@@ -1124,12 +1148,21 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 			{ sctx->vsp_rsv+=12; }
 	}
 
+	maxuniqrsv=sctx->vspan_num;
+	for(i=0; i<sctx->vspan_num; i++)
+	{
+		reg=sctx->vspan[i]->reg;
+	}
 
 #if 1
 	maxvalidrsv=sctx->vspan_num;
 	for(i=0; i<sctx->vspan_num; i++)
 	{
 		reg=sctx->vspan[i]->reg;
+
+		if((i==2) && (reg.val==0x0100000000000001ULL))
+			k=-1;
+
 		k=BGBCC_JX2C_GetFrameVRegFlags(ctx, sctx, reg);
 		if(k&BGBCC_REGFL_ALIASPTR)
 			{ maxvalidrsv=i; break; }
@@ -1231,8 +1264,36 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 //			if(!BGBCC_CCXL_IsRegImmP(ctx, reg))
 //				break;
 
+			if(reg.val==0x0100000000000001ULL)
+				k=-1;
+
+			if(	!(sctx->vspan[i]->flag&BGBCC_RSPFL_NONLOCAL) &&
+				!(sctx->vspan[i]->flag&BGBCC_RSPFL_NONBASIC))
+			{
+//				if(BGBCC_CCXL_IsRegSmallIntP(ctx, reg))
+				if(BGBCC_CCXL_IsRegSmallLongP(ctx, reg) ||
+					BGBCC_CCXL_IsRegPointerP(ctx, reg))
+				{
+					k=BGBCC_JX2C_GetFrameVRegFlags(ctx, sctx, reg);
+					if(	!(k&BGBCC_REGFL_ALIASPTR))
+						continue;
+					k=-1;
+				}
+			}
+
 			if(BGBCC_CCXL_IsRegImmP(ctx, reg))
 				continue;
+			if(BGBCC_CCXL_IsRegImmSmallLongP(ctx, reg))
+				continue;
+			if(BGBCC_CCXL_IsRegImmStringP(ctx, reg))
+				continue;
+
+//			if(sctx->vspan[i]->flag&BGBCC_REGFL_CULL)
+//				continue;
+
+			k=BGBCC_JX2C_GetFrameVRegFlags(ctx, sctx, reg);
+//			if(k&BGBCC_REGFL_CULL)
+//				continue;
 
 #if 1
 			if(BGBCC_CCXL_IsRegGlobalP(ctx, reg) &&
@@ -1303,7 +1364,10 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 
 #if 1
 //		if((cnt<(sctx->vsp_tcnt/8)) && !(ismaxrsv>0))
-		if((cnt>((sctx->vsp_tcnt-cnt)*32)) && !(ismaxrsv>0))
+//		if((cnt>((sctx->vsp_tcnt-cnt)*32)) && !(ismaxrsv>0))
+//		if((cnt>((sctx->vsp_tcnt-cnt)*48)) && !(ismaxrsv>0))
+//		if((cnt>((sctx->vsp_tcnt-cnt)*64)) && !(ismaxrsv>0))
+		if((cnt>((sctx->vsp_tcnt-cnt)*96)) && !(ismaxrsv>0))
 //		if((cnt<(sctx->vsp_tcnt/32)) && !(ismaxrsv>0))
 //		if((cnt<((sctx->vsp_tcnt*8)>>8)) && !(ismaxrsv>0))
 //		if((cnt<((sctx->vsp_tcnt*6)>>8)) && !(ismaxrsv>0))
@@ -1438,7 +1502,8 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 			}
 #endif
 
-			if(sctx->has_fmovc)
+//			if(sctx->has_fmovc)
+			if(sctx->has_fmovc || (sctx->emit_riscv&0x33))
 			{
 				if(sctx->is_exe&1)
 //				if(0)
@@ -1585,6 +1650,11 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 				BGBCC_JX2_EmitOpImm(sctx,
 					BGBCC_SH_NMID_WEXMD, sctx->use_wexmd);
 			}
+		}
+
+		if(sctx->emit_riscv&0x11)
+		{
+			fl|=16;
 		}
 
 		fl2=0;
@@ -2297,8 +2367,16 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 
 //	BGBCC_JX2_EmitOpNone(sctx, BGBCC_SH_NMID_NOP);
 
-	BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
-		-sctx->frm_offs_save, BGBCC_SH_REG_SP);
+	if(fl2&16)
+//	if(0)
+	{
+		BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
+			-sctx->frm_size, BGBCC_SH_REG_SP);
+	}else
+	{
+		BGBCC_JX2_EmitOpImmReg(sctx, BGBCC_SH_NMID_ADD,
+			-sctx->frm_offs_save, BGBCC_SH_REG_SP);
+	}
 
 	k=sctx->frm_offs_retstr;
 	if(k)
@@ -2891,11 +2969,28 @@ int BGBCC_JX2C_EmitFrameProlog(BGBCC_TransState *ctx,
 	{
 		reg=sctx->vspan[i]->reg;
 
-		if(	BGBCC_CCXL_IsRegImmP(ctx, reg) ||
-			BGBCC_CCXL_IsRegGlobalP(ctx, reg))
+//		if(	BGBCC_CCXL_IsRegImmP(ctx, reg) ||
+//			BGBCC_CCXL_IsRegGlobalP(ctx, reg))
+//		if(BGBCC_CCXL_IsRegGlobalP(ctx, reg))
+		if(BGBCC_CCXL_IsRegGlobalP(ctx, reg) &&
+			(sctx->vspan_markgbl&(1ULL<<i)))
 		{
 			BGBCC_JX2C_EmitGetRegisterRead(ctx, sctx, reg);
 			BGBCC_JX2C_EmitReleaseRegister(ctx, sctx, reg);
+		}
+
+		if(BGBCC_CCXL_IsRegImmP(ctx, reg))
+		{
+//			if(sctx->vspan[i]->flag&BGBCC_RSPFL_IMMLOAD)
+			if(sctx->vspan_markimm&(1ULL<<i))
+			{
+				BGBCC_JX2C_EmitGetRegisterRead(ctx, sctx, reg);
+				BGBCC_JX2C_EmitReleaseRegister(ctx, sctx, reg);
+			}else
+			{
+				if(!sctx->is_simpass)
+					k=-1;
+			}
 		}
 	}
 #endif

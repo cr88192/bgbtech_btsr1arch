@@ -38,6 +38,7 @@ int BGBCC_JX2C_EmitConvOpRegReg(
 	BGBCC_JX2_Context *sctx,
 	int nmid, int sreg, int dreg)
 {
+	char *s0;
 	int sreg2, dreg2, nm1, nm2, tr0, tr1;
 	int i, j, k;
 
@@ -347,6 +348,37 @@ int BGBCC_JX2C_EmitConvOpRegReg(
 	if(i>0)
 		return(i);
 #endif
+
+	if((sctx->emit_riscv&0x11) && !(sctx->emit_riscv&0x22))
+	{
+		s0=NULL;
+
+		if(nmid==BGBCC_SH_NMID_BSWAPX)
+			s0="_bswap_128";
+		if(nmid==BGBCC_SH_NMID_BSWAPQ)
+			s0="_bswap_64";
+		if(nmid==BGBCC_SH_NMID_BSWAPUL)
+			s0="_bswap_u32";
+		if(nmid==BGBCC_SH_NMID_BSWAPL)
+			s0="_bswap_s32";
+		if(nmid==BGBCC_SH_NMID_BSWAPUW)
+			s0="_bswap_u16";
+		if(nmid==BGBCC_SH_NMID_BSWAPW)
+			s0="_bswap_s16";
+
+		if(s0)
+		{
+			BGBCC_JX2C_MarkNonLeaf(ctx, sctx);
+			tr0=BGBCC_JX2CC_PSREG_ARG(0);
+			tr1=BGBCC_JX2CC_PSREG_RQRET;
+			BGBCC_JX2_EmitOpRegReg(sctx,
+				BGBCC_SH_NMID_MOV, sreg, tr0);
+			BGBCC_JX2C_EmitCallName(ctx, sctx, s0);
+			BGBCC_JX2_EmitOpRegReg(sctx,
+				BGBCC_SH_NMID_MOV, tr1, dreg);
+			return(1);
+		}
+	}
 
 	BGBCC_DBGBREAK
 //	BGBCC_CCXL_StubError(ctx);
@@ -727,9 +759,16 @@ int BGBCC_JX2C_EmitLoadSlotVRegVRegImm(
 				ctreg=BGBCC_JX2CC_PSREG_TS0F;
 			}else
 			{
-//				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
-				ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
-//				ctreg=BGBCC_SH_REG_R1;
+				if(BGBCC_CCXL_TypeX128P(ctx, type))
+				{
+					ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 
+						BGBCC_SH_REGCLS_QGR2);
+				}else
+				{
+	//				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
+					ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
+	//				ctreg=BGBCC_SH_REG_R1;
+				}
 			}
 		}
 
@@ -970,9 +1009,16 @@ int BGBCC_JX2C_EmitStoreSlotVRegVRegImm(
 
 		if(nm2>=0)
 		{
-//			ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
-			ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
-//			ctreg=BGBCC_SH_REG_R1;
+			if(BGBCC_CCXL_TypeX128P(ctx, type))
+			{
+				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 
+					BGBCC_SH_REGCLS_QGR2);
+			}else
+			{
+//				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
+				ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
+//				ctreg=BGBCC_SH_REG_R1;
+			}
 		}
 
 		if(nm2>=0)
@@ -1263,9 +1309,16 @@ int BGBCC_JX2C_EmitLoadSlotRegVRegImm(
 		
 		if(nm2>=0)
 		{
-//			ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
-			ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
-//			ctreg=BGBCC_SH_REG_R1;
+			if(BGBCC_CCXL_TypeX128P(ctx, type))
+			{
+				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 
+					BGBCC_SH_REGCLS_QGR2);
+			}else
+			{
+	//			ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
+				ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
+	//			ctreg=BGBCC_SH_REG_R1;
+			}
 		}
 
 		BGBCC_JX2C_EmitLoadBRegOfsReg(ctx, sctx,
@@ -1428,9 +1481,16 @@ int BGBCC_JX2C_EmitStoreSlotVRegRegImm(
 
 		if(nm2>=0)
 		{
-//			ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
-			ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
-//			ctreg=BGBCC_SH_REG_R1;
+			if(BGBCC_CCXL_TypeX128P(ctx, type))
+			{
+				ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 
+					BGBCC_SH_REGCLS_QGR2);
+			}else
+			{
+	//			ctreg=BGBCC_JX2C_ScratchAllocReg(ctx, sctx, 0);
+				ctreg=BGBCC_JX2C_ScratchAllocTsReg(ctx, sctx, 0);
+	//			ctreg=BGBCC_SH_REG_R1;
+			}
 		}
 
 		if(nm2>=0)

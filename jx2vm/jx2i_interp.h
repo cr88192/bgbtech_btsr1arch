@@ -1107,6 +1107,10 @@ typedef struct BJX2_Opcode_s BJX2_Opcode;
 typedef struct BJX2_Trace_s BJX2_Trace;
 typedef struct BJX2_MemSpan_s BJX2_MemSpan;
 
+typedef struct BJX2_IpNetPacket_s BJX2_IpNetPacket;
+typedef struct BJX2_IpNetSocket_s BJX2_IpNetSocket;
+
+
 struct BJX2_Context_s {
 u64 regs[128];				//GPRs and CRs
 // u64 fpreg[32];				//FPRs
@@ -1435,6 +1439,21 @@ u64			cfg_fdflags;
 bjx2_addr	vm_mousex;
 bjx2_addr	vm_mousey;
 
+BJX2_IpNetSocket	*vm_socket;
+BJX2_IpNetPacket	*vm_packet;
+
+BJX2_IpNetSocket	*vm_socket_free;
+BJX2_IpNetPacket	*vm_packet_free;
+
+#if 0
+u64 eth_rxbuf[512];
+u64 eth_txbuf[512];
+u16 eth_rxpos_s;
+u16 eth_txpos_s;
+u16 eth_rxpos_e;
+u16 eth_txpos_e;
+#endif
+
 #ifdef BJX2_EM_BPRED_LOG
 u32 *bpredlog_vals;
 int bpredlog_idx;
@@ -1582,6 +1601,41 @@ int (*MemQueryTransit)(BJX2_Context *ctx,
 	BJX2_MemSpan *sp, bjx2_addr addr0, bjx2_addr addr1, int val);
 };
 
+#define BJX2_IPPROTO_UDPV4	4
+#define BJX2_IPPROTO_TCPV4	5
+#define BJX2_IPPROTO_UDPV6	6
+#define BJX2_IPPROTO_TCPV6	7
+
+struct BJX2_IpNetPacket_s {
+BJX2_IpNetPacket *next;
+u64 addr_src_lo;
+u64 addr_src_hi;
+u64 addr_dst_lo;
+u64 addr_dst_hi;
+u32 port_src;
+u32 port_dst;
+int dlen;
+byte *data;
+byte fixdata[640];
+};
+
+struct BJX2_IpNetSocket_s {
+BJX2_IpNetSocket *next;
+u64 addr_src_lo;
+u64 addr_src_hi;
+u64 addr_dst_lo;
+u64 addr_dst_hi;
+u32 port_src;
+u32 port_dst;
+int proto;
+
+BJX2_IpNetPacket *msgqueue;
+void (*Poke)(BJX2_Context *ctx, BJX2_IpNetSocket *sock);
+
+};
+
+
+
 BJX2_Opcode *BJX2_ContextAllocOpcode(BJX2_Context *ctx);
 BJX2_Trace *BJX2_ContextAllocTrace(BJX2_Context *ctx);
 BJX2_Trace *BJX2_GetTraceForAddr(BJX2_Context *ctx, bjx2_addr addr, int tfl);
@@ -1671,3 +1725,8 @@ int bjx2_vmgetmousepos(BJX2_Context *ctx, int *rmx, int *rmy);
 int GfxDrv_MouseGetWheelDelta(void);
 int GfxDrv_MouseGetRelPos(int *dx, int *dy, int *mb);
 int GfxDrv_MouseGetPos(int *mx, int *my, int *mb);
+
+s32 BJX2_MemRamCb_GetFault(BJX2_Context *ctx,
+	BJX2_MemSpan *sp, bjx2_addr addr);
+int BJX2_MemRamCb_GetFaultXW(BJX2_Context *ctx,
+	BJX2_MemSpan *sp, bjx2_addr addr, u64 *rvlo, u64 *rvhi);

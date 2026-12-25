@@ -1250,6 +1250,16 @@ bool BGBCC_CCXL_IsRegDoubleP(
 	return(false);
 }
 
+bool BGBCC_CCXL_IsRegFloat128P(
+	BGBCC_TransState *ctx, ccxl_register reg)
+{
+	ccxl_type tty;
+	tty=BGBCC_CCXL_GetRegType(ctx, reg);
+	if(BGBCC_CCXL_TypeFloat128P(ctx, tty))
+		return(true);
+	return(false);
+}
+
 bool BGBCC_CCXL_IsRegPointerP(
 	BGBCC_TransState *ctx, ccxl_register reg)
 {
@@ -1266,6 +1276,16 @@ bool BGBCC_CCXL_IsRegSmallIntP(
 	ccxl_type tty;
 	tty=BGBCC_CCXL_GetRegType(ctx, reg);
 	if(BGBCC_CCXL_TypeSmallIntP(ctx, tty))
+		return(true);
+	return(false);
+}
+
+bool BGBCC_CCXL_IsRegSmallLongP(
+	BGBCC_TransState *ctx, ccxl_register reg)
+{
+	ccxl_type tty;
+	tty=BGBCC_CCXL_GetRegType(ctx, reg);
+	if(BGBCC_CCXL_TypeSmallLongP(ctx, tty))
 		return(true);
 	return(false);
 }

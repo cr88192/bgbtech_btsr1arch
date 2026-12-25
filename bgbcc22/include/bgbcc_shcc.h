@@ -1190,7 +1190,6 @@
 #define BGBCC_SH_NMID_PDIVH			0x02AE	//
 #define BGBCC_SH_NMID_PSQRTH		0x02AF	//
 
-
 #define BGBCC_SH_NMID_BLKUVF1VL		0x02B0	//
 #define BGBCC_SH_NMID_BLKUVF1VH		0x02B1	//
 #define BGBCC_SH_NMID_BLKUVF1SL		0x02B2	//
@@ -1221,6 +1220,9 @@
 #define BGBCC_SH_NMID_CMPXGE		0x02C9	//
 #define BGBCC_SH_NMID_CMPXGEU		0x02CA
 #define BGBCC_SH_NMID_PLDCSW		0x02CB
+
+#define BGBCC_SH_NMID_BSWAPX		0x02CC	//Byte Swap XWORD (Virtual)
+
 
 #define BGBCC_SH_NMID_FNEGX			0x02D0	//
 #define BGBCC_SH_NMID_FMAS			0x02D1	//
@@ -1710,6 +1712,10 @@
 
 #define	BGBCC_JX2CC_PSREG_TS0F		BGBCC_JX2C_GetRegTempFpScratch(ctx, sctx, 0)
 #define	BGBCC_JX2CC_PSREG_TS1F		BGBCC_JX2C_GetRegTempFpScratch(ctx, sctx, 1)
+
+#define	BGBCC_JX2CC_PSREG_TS0X		BGBCC_JX2C_GetRegTempXScratch(ctx, sctx, 0)
+#define	BGBCC_JX2CC_PSREG_TS1X		BGBCC_JX2C_GetRegTempXScratch(ctx, sctx, 1)
+#define	BGBCC_JX2CC_PSREG_TS2X		BGBCC_JX2C_GetRegTempXScratch(ctx, sctx, 2)
 
 #if 0
 typedef struct BGBCC_SHX_Context_s BGBCC_SHX_Context;

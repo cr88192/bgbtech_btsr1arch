@@ -2238,7 +2238,7 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	s64 li, lj;
 	int dreg2, treg, rcls;
 	int nm1, nm2, nm3, asz, tag;
-	int p0, p1, tr0, tr1;
+	int p0, p1, tr0, tr1, pr0;
 	int i, j, k;
 
 	if(BGBCC_CCXL_IsRegLocalP(ctx, sreg))
@@ -2716,7 +2716,10 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	if(BGBCC_CCXL_IsRegImmIntP(ctx, sreg))
 	{
 		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
-	
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
+
 #if 0
 		if(BGBCC_JX2C_EmitRegIsFpReg(ctx, sctx, dreg))
 		{
@@ -2760,6 +2763,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	if(BGBCC_CCXL_IsRegImmUIntP(ctx, sreg))
 	{
 		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 	
 #if 0
 		if(BGBCC_JX2C_EmitRegIsFpReg(ctx, sctx, dreg))
@@ -2811,6 +2817,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 		BGBCC_CCXL_IsRegImmTristateMaxP(ctx, sreg, 64))
 	{
 		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 	
 		if(BGBCC_JX2C_EmitRegIsExtLpReg(ctx, sctx, dreg) ||
 			BGBCC_JX2_EmitCheckRegQuad(sctx, dreg))
@@ -2937,6 +2946,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	if(BGBCC_CCXL_IsRegImmStringP(ctx, sreg))
 	{
 		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 	
 		s0=BGBCC_CCXL_GetRegImmStringValue(ctx, sreg);
 //		k=BGBCC_JX2_EmitGetStrtabLabel(sctx, s0);
@@ -3003,6 +3015,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	if(BGBCC_CCXL_IsRegImmW4StringP(ctx, sreg))
 	{
 		ctx->cur_func->regflags|=BGBCC_REGFL_IMMLOAD;
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 	
 		s0=BGBCC_CCXL_GetRegImmStringValue(ctx, sreg);
 //		k=BGBCC_JX2_EmitGetStrtabLabel(sctx, s0);
@@ -3522,6 +3537,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 	if(BGBCC_CCXL_IsRegImmInt128P(ctx, sreg) ||
 		BGBCC_CCXL_IsRegImmFloat128P(ctx, sreg))
 	{
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 
 		if(BGBCC_JX2C_EmitRegIsExtLpReg(ctx, sctx, dreg))
 		{
@@ -3567,6 +3585,9 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 
 	if(BGBCC_CCXL_IsRegImmX128P(ctx, sreg))
 	{
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
 
 		if(BGBCC_JX2C_EmitRegIsExtLpReg(ctx, sctx, dreg))
 		{
@@ -3597,6 +3618,10 @@ int BGBCC_JX2C_EmitLoadFrameVRegReg(
 		BGBCC_CCXL_IsRegImmBitIntMaxP(ctx, sreg, 128) ||
 		BGBCC_CCXL_IsRegImmTristateMaxP(ctx, sreg, 128) )
 	{
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, sreg);
+		if(pr0<sctx->vsp_rsv)
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
+
 		if(BGBCC_JX2C_EmitRegIsExtLpReg(ctx, sctx, dreg))
 		{
 //			dreg2=BGBCC_SH_REG_RQ0+(dreg&31);
@@ -4953,6 +4978,10 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 	mult=mult0;
 	
 	i=bgbcc_jx2cc_framevreghash[h];
+
+	if(i>=sctx->vspan_num)
+		i=-1;
+
 	if(i>=0)
 	{
 		vsp=sctx->vspan[i];
@@ -5007,6 +5036,10 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 				mult=0;
 			}
 		}
+
+		if(BGBCC_CCXL_IsRegImmSmallLongP(ctx, sreg))
+			mult=mult0;
+
 		if(vsp->flag&BGBCC_RSPFL_NONBASIC)
 			mult=0;
 		if(vsp->flag&BGBCC_RSPFL_ALIASPTR)
@@ -5023,7 +5056,8 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 			 */
 			if(BGBCC_CCXL_IsRegFloatP(ctx, sreg) ||
 				BGBCC_CCXL_IsRegFloat16P(ctx, sreg) ||
-				BGBCC_CCXL_IsRegDoubleP(ctx, sreg))
+				BGBCC_CCXL_IsRegDoubleP(ctx, sreg) ||
+				BGBCC_CCXL_IsRegFloat128P(ctx, sreg))
 				{
 					vsp->flag|=BGBCC_RSPFL_NONBASIC;
 					mult=0;
@@ -5087,13 +5121,29 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 		while(i>0)
 		{
 			vsp1=sctx->vspan[i-1];
+
+//			if(	(!(vsp->flag&3) && (vsp1->flag&3)) ||
+//				(!(vsp->flag&2) && (vsp1->flag&2)) )
+			if((vsp->flag&3)<(vsp1->flag&3))
+			{
+				/* force swap if item in lower slot is categorically worse */
+				sctx->vspan[i-1]=vsp;
+				sctx->vspan[i  ]=vsp1;
+				h1=(((vsp1->reg.val&0xFFF)*4093)>>12)&255;
+				bgbcc_jx2cc_framevreghash[h1]=i;
+				i--;
+				continue;
+			}
+			if((vsp->flag&3)>(vsp1->flag&3))
+				break;
+
 			if(vsp->cnt<=vsp1->cnt)
+//			if((vsp->cnt<=vsp1->cnt) && !(vsp1->flag&3))
 				break;
 			if((vsp->flag&3) && !(vsp1->flag&3))
 				break;
 			sctx->vspan[i-1]=vsp;
 			sctx->vspan[i  ]=vsp1;
-
 			h1=(((vsp1->reg.val&0xFFF)*4093)>>12)&255;
 			bgbcc_jx2cc_framevreghash[h1]=i;
 
@@ -5190,6 +5240,11 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 	if(BGBCC_CCXL_TypeDoubleP(ctx, tty))
 		{ sctx->use_dbr=1; }
 
+	if(tty.val==CCXL_TY_PIL)
+	{
+		k=-1;
+	}
+
 	regfl=BGBCC_JX2C_GetFrameVRegFlags(ctx, sctx, sreg);
 
 	fl=0;
@@ -5197,6 +5252,16 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 		!BGBCC_CCXL_IsRegArgP(ctx, sreg) &&
 		!BGBCC_CCXL_IsRegLocalP(ctx, sreg))
 			fl|=BGBCC_RSPFL_NONLOCAL;
+
+#if 0
+	if(ctx->optmode==BGBCC_OPT_SPEED2)
+	{
+		if(BGBCC_CCXL_IsRegImmSmallLongP(ctx, sreg))
+			fl&=~BGBCC_RSPFL_NONLOCAL;
+		if(BGBCC_CCXL_IsRegImmStringP(ctx, sreg))
+			fl&=~BGBCC_RSPFL_NONLOCAL;
+	}
+#endif
 
 	if(BGBCC_CCXL_IsRegVolatileP(ctx, sreg))
 		fl|=BGBCC_RSPFL_NONLOCAL;
@@ -5227,7 +5292,9 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 		BGBCC_CCXL_TypeQuadVariantP(ctx, tty) ||
 		BGBCC_CCXL_TypeQuadVarObjP(ctx, tty) ||
 		BGBCC_CCXL_TypeQuadVarRefP(ctx, tty))
-			fl|=BGBCC_RSPFL_NONBASIC;
+	{
+		fl|=BGBCC_RSPFL_NONBASIC;
+	}
 
 	i=sctx->vspan_num++;
 	vsp=sctx->vspan[i];
@@ -5268,6 +5335,28 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 			{ vsp->cnt+=100; }
 	}
 
+#if 1
+	while(i>0)
+	{
+		vsp1=sctx->vspan[i-1];
+
+//		if(	(!(vsp->flag&3) && (vsp1->flag&3)) ||
+//			(!(vsp->flag&2) && (vsp1->flag&2)) )
+		if((vsp->flag&3)<(vsp1->flag&3))
+		{
+			/* force swap if item in lower slot is categorically worse */
+			sctx->vspan[i-1]=vsp;
+			sctx->vspan[i  ]=vsp1;
+			h1=(((vsp1->reg.val&0xFFF)*4093)>>12)&255;
+			bgbcc_jx2cc_framevreghash[h1]=i;
+			i--;
+			continue;
+		}
+		break;
+	}
+	bgbcc_jx2cc_framevreghash[h]=i;
+#endif
+
 //	if((obj->flagsint&BGBCC_TYFL_CONST) &&
 
 #if 0
@@ -5282,7 +5371,8 @@ int BGBCC_JX2C_SetupFrameVRegSpan(
 	}
 #endif
 	
-	j=(sreg.val>>12)&4093;
+//	j=(sreg.val>>12)&4093;
+	j=(sreg.val>>12)&4095;
 	if(j<0)j=0;
 	if(j>63)j=63;
 	vspb=vsp->seq+j;

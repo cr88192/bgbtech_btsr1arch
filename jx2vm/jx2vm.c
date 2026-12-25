@@ -1710,6 +1710,9 @@ int main(int argc, char *argv[])
 	BJX2_MemDefineEdgeWalk(ctx, "EDGE", 0x0000F000C000LL, 0x0000F000CFFFLL);
 	BJX2_MemDefineEdgeWalk(ctx, "EDGE", 0xFFFFF000C000LL, 0xFFFFF000CFFFLL);
 
+	BJX2_MemDefineEthPhy(ctx, "EPHY", 0x0000F00E0000LL, 0x0000F00EFFFFLL);
+	BJX2_MemDefineEthPhy(ctx, "EPHY", 0xFFFFF00E0000LL, 0xFFFFF00EFFFFLL);
+
 	printf("Setup CPU Config\n");
 	
 	BJX2_SetCpuConfig(ctx, isacfg);

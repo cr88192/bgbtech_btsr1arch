@@ -595,8 +595,14 @@ Base, Q1..Q3:
 //#define CCXL_LBL_GENLLNBASE			0xC20000	//debug file/line
 
 #define CCXL_LBL_GENSYM2BASE		0xC00000	//gensyms (backend, stable)
-#define CCXL_LBL_GENSYM2BASE2		0xC80000	//gensyms (backend, temp)
-#define CCXL_LBL_GENLLNBASE			0xD00000	//debug file/line
+//#define CCXL_LBL_GENSYM2BASE2		0xC80000	//gensyms (backend, temp)
+//#define CCXL_LBL_GENLLNBASE			0xD00000	//debug file/line
+
+#define CCXL_LBL_GENSYM2BASE2		0xD00000	//gensyms (backend, temp)
+#define CCXL_LBL_GENLLNBASE			0xE00000	//debug file/line
+
+#define CCXL_LBL_GENLLN_ADJMASK		0x080000	//adjustment mask
+#define CCXL_LBL_GENLLN_NAMEADJ		0x080000	//adjust for named symbols
 
 
 #define CCXL_LBL_SPMASK				0xFF0000	//mask

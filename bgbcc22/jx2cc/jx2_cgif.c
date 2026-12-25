@@ -2097,6 +2097,10 @@ ccxl_status BGBCC_JX2C_CompileVirtOp(BGBCC_TransState *ctx,
 			op->imm.si);
 		break;
 	case CCXL_VOP_JMP:
+
+		if(BGBCC_JX2_CheckPadLastOpWasBRA(sctx))
+			break;
+
 //		BGBCC_JX2_EmitOpLabel(sctx, BGBCC_SH_NMID_BRA,
 //			op->imm.si);
 		BGBCC_JX2C_EmitSyncRegisters(ctx, sctx);
@@ -2129,6 +2133,9 @@ ccxl_status BGBCC_JX2C_CompileVirtOp(BGBCC_TransState *ctx,
 			op->dst, op->srca);
 		break;
 	case CCXL_VOP_JCMP_ZERO:
+		if(BGBCC_JX2_CheckPadLastOpWasBRA(sctx))
+			break;
+
 //		BGBCC_JX2C_EmitSyncRegisters(ctx, sctx);
 		BGBCC_JX2C_EmitSyncDirtyRegisters(ctx, sctx);
 //		BGBCC_JX2C_ResetFpscrLocal(ctx, sctx);
@@ -2150,6 +2157,9 @@ ccxl_status BGBCC_JX2C_CompileVirtOp(BGBCC_TransState *ctx,
 //			BGBCC_JX2C_EmitLabelFlushRegisters(ctx, sctx);
 		break;
 	case CCXL_VOP_JCMP:
+		if(BGBCC_JX2_CheckPadLastOpWasBRA(sctx))
+			break;
+
 //		BGBCC_JX2C_EmitSyncRegisters(ctx, sctx);
 		BGBCC_JX2C_EmitSyncDirtyRegisters(ctx, sctx);
 //		BGBCC_JX2C_ResetFpscrLocal(ctx, sctx);
@@ -2172,6 +2182,9 @@ ccxl_status BGBCC_JX2C_CompileVirtOp(BGBCC_TransState *ctx,
 		break;
 	case CCXL_VOP_CALL:
 	case CCXL_VOP_OBJCALL:
+//		if(BGBCC_JX2_CheckPadLastOpWasBRA(sctx))
+//			break;
+
 //		BGBCC_JX2C_EmitSyncRegisters(ctx, sctx);
 		BGBCC_JX2C_EmitSyncDirtyRegisters(ctx, sctx);
 //		BGBCC_JX2C_ResetFpscrDefaults(ctx, sctx);
@@ -2958,6 +2971,15 @@ ccxl_status BGBCC_JX2C_CompileVirtTr(BGBCC_TransState *ctx,
 			continue;
 		}
 
+		if(	vop && vop1b &&
+			(vop->opn==CCXL_VOP_RETV) &&
+			((vop1b->opn==CCXL_VOP_RETV) || (vop1b->opn==CCXL_VOP_RETDFL))
+			)
+		{
+			/* Skip doing a RETV if next is also RETV. */
+			continue;
+		}
+
 		if(	(vop->opn==CCXL_VOP_JCMP) ||
 			(vop->opn==CCXL_VOP_JCMP_ZERO) )
 		{
@@ -3211,7 +3233,7 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 	int fnsz_epi[16];
 	int fnsz_bod[16];
 	char *sfname;
-	int otrov, issta;
+	int otrov, issta, obrkrov;
 	int l0, l1, np, co, lo, bo, bo1, co1, sz, sz1, msz, nsz;
 	byte simonly;
 	int i, j, k;
@@ -3371,6 +3393,11 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 
 	sctx->use_egpr=0;
 	sctx->use_efpr=0;
+	
+	sctx->vspan_markimm=0;
+	sctx->vspan_markgbl=0;
+
+	obrkrov=sctx->breakrov;
 
 	otrov=sctx->lbltrov;
 	sctx->reg_vsave=0;
@@ -3380,6 +3407,12 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 	sctx->simfnsz=9999999;
 	nsz=0;
 	msz=999999999;
+
+	sctx->simfnsz_l3=-512;
+	sctx->simfnsz_l2=-256;
+	sctx->simfnsz_l1=-128;
+	sctx->simfnsz=0;
+	sctx->is_build_func=1;
 
 	sctx->simfnmsz=msz;
 	sctx->simfnnsz=nsz;
@@ -3411,6 +3444,7 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 //	for(np=0; np<4; np++)
 	{
 		sctx->lbltrov=otrov;
+		sctx->breakrov=obrkrov;
 
 		sctx->is_stable=1;		//pretend stable
 		if(np==0)
@@ -3491,8 +3525,15 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 
 //		co=BGBCC_JX2_EmitGetOffs(sctx);
 		sz=co-bo;
-		if(sz<msz)msz=sz;
-		if(sz>nsz)nsz=sz;
+		if(np)
+		{
+			if(sz<msz)msz=sz;
+			if(sz>nsz)nsz=sz;
+		}
+		
+		sctx->simfnsz_l3=sctx->simfnsz_l2;
+		sctx->simfnsz_l2=sctx->simfnsz_l1;
+		sctx->simfnsz_l1=sctx->simfnsz;
 		sctx->simfnsz=sz;
 		sctx->simfnmsz=msz;
 		sctx->simfnnsz=nsz;
@@ -3575,6 +3616,7 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 #endif
 
 	sctx->lbltrov=otrov;
+	sctx->breakrov=obrkrov;
 
 	sz1=sctx->simfnnsz+((sctx->simfnnsz-sctx->simfnmsz)*2);
 	sctx->simfnsz=sz1;
@@ -3664,6 +3706,7 @@ ccxl_status BGBCC_JX2C_BuildFunction(BGBCC_TransState *ctx,
 		sctx->stat_size_cnt++;
 	}
 
+	sctx->is_build_func=0;
 	BGBCC_JX2_EmitCheckFlushPatchZone(sctx);
 
 	return(0);
@@ -5831,6 +5874,7 @@ ccxl_status BGBCC_JX2C_ApplyImageRelocs(
 	s64 val, var;
 	s64 b, d, b1, d1;
 	int w0, w1, w2, w3;
+	int w4, w5, w6, w7;
 	int lbl_istext;
 	int i, j, k;
 
@@ -7585,6 +7629,45 @@ ccxl_status BGBCC_JX2C_ApplyImageRelocs(
 		}
 	}
 
+	if(sctx->stat_immreglbl_tot>0)
+	{
+		if(sctx->verbose)
+		{
+			w3=sctx->stat_immreglbl_tot;
+			w0=sctx->stat_immreglbl_tot-
+				sctx->stat_immreglbl_miss_d6-
+				sctx->stat_immreglbl_miss_i6;
+			w1=sctx->stat_immreglbl_miss_d6;
+			w2=sctx->stat_immreglbl_miss_i6;
+			w5=sctx->stat_immreglbl_miss_hbsi;
+			printf("ImmRegLbl: tot=%d h_id6=%d(%.2f%%)\n"
+				"\th_d6=%d(%.2f%%) h_i6=%d(%.2f%%) m_hbsi=%d(%.2f%%)\n",
+				w3,
+				w0, (100.0*w0)/w3,
+				w3-w1, (100.0*(w3-w1))/w3,
+				w3-w2, (100.0*(w3-w2))/w3,
+				w5, (100.0*w5)/w3
+				);
+
+			w3=sctx->stat_immreglbl_tot-w0;
+			if(w3>0)
+			{
+				w0=w3-
+					sctx->stat_immreglbl_miss_d10-
+					sctx->stat_immreglbl_miss_i17;
+				w1=sctx->stat_immreglbl_miss_d10;
+				w2=sctx->stat_immreglbl_miss_i17;
+				printf("ImmRegLbl(J): tot=%d h_id17=%d(%.2f%%)\n"
+					"\th_d10=%d(%.2f%%) h_i17=%d(%.2f%%)\n",
+					w3,
+					w0, (100.0*w0)/w3,
+					w3-w1, (100.0*(w3-w1))/w3,
+					w3-w2, (100.0*(w3-w2))/w3
+					);
+			}
+		}
+	}
+
 	if(sctx->verbose)
 	{
 		BGBCC_JX2_DumpHistStatFd(
@@ -8559,7 +8642,13 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 #if 1
 	for(i=0; i<ctx->n_reg_globals; i++)
 	{
-		obj=ctx->reg_globals[i];
+		if(i<shufgbl)
+			j=shufarr[i];
+		else
+			j=i;
+		obj=ctx->reg_globals[j];
+
+//		obj=ctx->reg_globals[i];
 
 		if(!obj)
 			continue;
@@ -8575,6 +8664,8 @@ ccxl_status BGBCC_JX2C_FlattenImage(BGBCC_TransState *ctx,
 				obj->ext->gblsetmask=bgbcc_tmalloc("_ccxl_gblsetmask", k);
 				memset(obj->ext->gblsetmask, 0, k);
 			}
+
+			BGBCC_JX2C_SetupFrameMarkStrings(ctx, sctx, obj);
 		}
 	}
 

@@ -1907,24 +1907,39 @@ int BGBCC_JX2_CheckPadLastOpWasBRA(
 			if((op2&0x007F)==0x0063)
 				return(0);
 
-			if((op2&0xF01F)==0x0002)
+			if(ctx->emit_riscv&0x22)
 			{
-				/* XG3 Br-Imm */
-				if(((op3>>12)&0xC)==0x8)
-					return(0);
-			}
+				if((op2&0xF01F)==0x0002)
+				{
+					/* XG3 Br-Imm */
+					if(((op3>>12)&0xC)==0x8)
+						return(0);
+				}
 
-			if((op2&0xC01F)==0xC006)
-			{
-				/* XG3 Bcc */
-				if(((op3>>12)&0xC)==0x8)
-					return(0);
+				if((op2&0xC01F)==0xC006)
+				{
+					/* XG3 Bcc */
+					if(((op3>>12)&0xC)==0x8)
+						return(0);
+				}
+
+				if((op0&0xFFFF)==0x602A)
+				{
+					/* XG3 JALR X0 */
+					return(1);
+				}
 			}
 		
 			if((op0&0x0FFF)==0x006F)	//JAL X0
 			{
 				return(1);
 			}
+
+			if((op0&0x7FFF)==0x0067)	//JALR X0
+			{
+				return(1);
+			}
+
 			if((op0&0xF01F)==0x7012)	//BRA, XG3
 				return(1);
 		}else
@@ -2941,7 +2956,10 @@ int BGBCC_JX2_EmitGetStrtabLabelTag(BGBCC_JX2_Context *ctx,
 	l=len;
 	
 	sn0=ctx->sec;
+
 	k=BGBCC_JX2_GenLabel(ctx);
+	k|=CCXL_LBL_GENLLN_NAMEADJ;
+
 	BGBCC_JX2_SetSectionName(ctx, ".strtab");
 
 	ofs=BGBCC_JX2_EmitGetOffs(ctx);

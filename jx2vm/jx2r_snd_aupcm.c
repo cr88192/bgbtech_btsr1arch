@@ -384,4 +384,3 @@ int BJX2_MemDefineSndAuPcm(BJX2_Context *ctx,
 	BJX2_MemAddSpan(ctx, sp);
 	return(0);
 }
-

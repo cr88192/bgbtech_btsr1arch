@@ -233,6 +233,7 @@ byte state_alias;
 byte optmode;		//optimization mode
 byte pred_tfmd;
 byte verbose;		//verbosity level
+byte is_build_func;	//is building a function
 
 int probe_opw[8];
 
@@ -241,6 +242,10 @@ int simfnmsz;		//simulation's min function size
 int simfnnsz;		//simulation's max function size
 int tr_trnum;		//trace number
 int tr_opnum;		//trace op number
+
+int simfnsz_l1;		//simulation's function size (last 1)
+int simfnsz_l2;		//simulation's function size (last 2)
+int simfnsz_l3;		//simulation's function size
 
 int asm_lcnt;		//ASM blob line count
 
@@ -544,6 +549,13 @@ int stat_tot_ngbl_bss;
 int stat_tot_szgbl_dat;
 int stat_tot_szgbl_bss;
 
+int stat_immreglbl_tot;
+int stat_immreglbl_miss_d6;
+int stat_immreglbl_miss_i6;
+int stat_immreglbl_miss_d10;
+int stat_immreglbl_miss_i17;
+int stat_immreglbl_miss_hbsi;
+
 int ref_patchzone;
 int nsz_patchzone;
 
@@ -645,8 +657,12 @@ short *vspan_chn;
 short vspan_hash[64];
 int vspan_num;
 int vspan_max;
+int vspan_unique;
 int vsp_rsv;
 int vsp_tcnt;
+
+u64 vspan_markimm;
+u64 vspan_markgbl;
 
 int frm_size;			//allocated size of frame
 int frm_offs_lcl;		//frame offset of local vars

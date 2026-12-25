@@ -2141,12 +2141,15 @@ int BGBCC_JX2C_EmitJCmpVRegVRegQLong(
 //	s32 imm;
 	s64 imm;
 	s32 imml;
-	int nm1, nm2, nm3, is_imm10un;
+	int nm1, nm2, nm3, is_imm10un, is_imm17s, is_imm17s_x3, is_immlg2_x3;
 	int i, j, k;
 	
 	imm=0; imml=-1;
 	noflip=0;
 	is_imm10un=0;
+	is_imm17s=0;
+	is_imm17s_x3=0;
+	is_immlg2_x3=0;
 
 	if((	BGBCC_CCXL_IsRegImmIntP(ctx, sreg) ||
 			BGBCC_CCXL_IsRegImmLongP(ctx, sreg)) &&
@@ -2193,6 +2196,16 @@ int BGBCC_JX2C_EmitJCmpVRegVRegQLong(
 
 		if(((imm&1023)==imm) || ((imm|(~1023))==imm))
 			is_imm10un=1;
+
+		if(((imm&65535)==imm) || ((imm|(~65535))==imm))
+			is_imm17s=1;
+		
+		if((sctx->emit_riscv&0x11) && (sctx->has_rvzba&32))
+		{
+			is_imm17s_x3=is_imm17s;
+			if((imm>0) && !(imm&(imm-1)))
+				is_immlg2_x3=1;
+		}
 			
 		if(sctx->has_jumbo && !(sctx->has_jcmp&2))
 			is_imm10un=1;
@@ -2398,7 +2411,13 @@ int BGBCC_JX2C_EmitJCmpVRegVRegQLong(
 		nm3=-1;
 		break;
 	}
-	
+
+	if(is_immlg2_x3)
+	{
+		if((cmp!=CCXL_CMP_TST) && (cmp!=CCXL_CMP_NTST))
+			is_immlg2_x3=0;
+	}
+
 //	nm3=-1;
 	
 	if(BGBCC_CCXL_TypePointerP(ctx, type))
@@ -2423,7 +2442,9 @@ int BGBCC_JX2C_EmitJCmpVRegVRegQLong(
 	{
 //		if(BGBCC_CCXL_IsRegImmIntP(ctx, treg) && !flip)
 		if((BGBCC_CCXL_IsRegImmIntP(ctx, treg) ||
-			BGBCC_CCXL_IsRegImmLongP(ctx, treg)) && is_imm10un && !flip)
+			BGBCC_CCXL_IsRegImmLongP(ctx, treg)) &&
+			(is_imm10un || is_imm17s_x3 || is_immlg2_x3) &&
+			!flip)
 		{
 //			imm=BGBCC_CCXL_GetRegImmIntValue(ctx, treg);
 			imm=BGBCC_CCXL_GetRegImmLongValue(ctx, treg);

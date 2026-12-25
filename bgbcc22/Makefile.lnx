@@ -8,15 +8,19 @@ OBJSUF=.o
 DLLPF=lib
 CWDPF=./
 
-# CC=gcc
-CC=clang
+CC=gcc
+# CC=clang
 CP=cp
 
-CC_OUTEXE=$(CC) -g -o 
+CC_OUTEXE=$(CC) -o 
+# CC_OUTEXE=$(CC) -g -o 
 # CC_OUTEXE=$(CC) -Os -o 
+# CC_OUTEXE=$(CC) -O3 -o 
 CC_OUTDLL=$(CC) -shared -o 
 CC_OUTOBJ=$(CC) -c -o 
-CC_OUTTOOL=$(CC) -g -o 
+CC_OUTTOOL=$(CC) -o 
+# CC_OUTTOOL=$(CC) -g -o 
+# CC_OUTTOOL=$(CC) -O3 -o 
 # CC_OUTTOOL=$(CC) -Os -o 
 
 EXE = .elf

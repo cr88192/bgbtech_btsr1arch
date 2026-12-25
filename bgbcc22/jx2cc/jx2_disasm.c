@@ -1883,6 +1883,11 @@ int BGBCC_JX2_TryDisassembleOpcodeI1(
 		arg0->breg=((opw    )&15)|(((ex>>1)&1)<<4)|(((exw>>1)&1)<<5);
 		arg1->disp=((opw>>20)&15)|(((ex>>0)&1)<<4)|(((exw>>0)&1)<<5);
 		arg2->breg=((opw>> 4)&15)|(((ex>>2)&1)<<4)|(((exw>>2)&1)<<5);
+		if(isxg3)
+		{
+			if(exw&1)
+				arg1->disp|=~31;
+		}
 		break;
 	
 	case BGBCC_SH_FMID_REGIMMREG:
@@ -1894,6 +1899,11 @@ int BGBCC_JX2_TryDisassembleOpcodeI1(
 		arg2->breg=((opw>> 4)&15)|(((ex>>2)&1)<<4)|(((exw>>2)&1)<<5);
 		if(exw&1)
 			arg1->disp|=512;
+		if(isxg3)
+		{
+			if(exw&1)
+				arg1->disp|=~511;
+		}
 		break;
 
 	case BGBCC_SH_FMID_REGIMMREG_N:
@@ -2326,6 +2336,13 @@ int BGBCC_JX2_TryDisassembleOpcodeI1(
 		*rfmid=0;
 		*rwex2=wex2;
 		return(-1);
+	}
+	
+	if(	(nmid==BGBCC_SH_NMID_SHADX) &&
+		(fmid==BGBCC_SH_FMID_REGIMMREG) &&
+		((arg2->breg&63)<2))
+	{
+		*rnmid=BGBCC_SH_NMID_JSR;		
 	}
 	
 	BGBCC_JX2_TryDisassembleOpcode_FixupArg(ctx, arg0, nmid);

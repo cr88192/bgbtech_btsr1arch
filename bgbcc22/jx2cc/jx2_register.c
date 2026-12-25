@@ -2012,6 +2012,24 @@ int BGBCC_JX2C_GetRegTempFpScratch(
 	return(BGBCC_SH_REG_RQ16+ts);
 }
 
+int BGBCC_JX2C_GetRegTempXScratch(
+	BGBCC_TransState *ctx,
+	BGBCC_JX2_Context *sctx, int ts)
+{
+	if(sctx->emit_riscv&0x33)
+	{
+		if(ts==0)
+			return(BGBCC_SH_REG_LR6);
+		if(ts==1)
+			return(BGBCC_SH_REG_LR32);
+		if(ts==2)
+			return(BGBCC_SH_REG_LR34);
+		return(BGBCC_SH_REG_ZZR);
+	}
+
+	return(BGBCC_SH_REG_RQ16+ts);
+}
+
 int BGBCC_JX2C_CheckFrameNeedSaveReg(
 	BGBCC_TransState *ctx,
 	BGBCC_JX2_Context *sctx,
@@ -3893,6 +3911,24 @@ int BGBCC_JX2C_EmitTryGetRegister(
 		
 		i=-1;
 //		return(0);
+	}
+
+	if(BGBCC_CCXL_IsRegImmP(ctx, reg))
+	{
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, reg);
+		if((pr0>=0) && (pr0<sctx->vspan_num))
+			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
+		if((pr0>=0) && (pr0<sctx->vspan_num) && (pr0<64))
+			sctx->vspan_markimm|=1ULL<<pr0;
+	}
+
+	if(BGBCC_CCXL_IsRegGlobalP(ctx, reg))
+	{
+		pr0=BGBCC_JX2C_GetVRegPriority(ctx, sctx, reg);
+//		if((pr0>=0) && (pr0<sctx->vspan_num))
+//			{ sctx->vspan[pr0]->flag|=BGBCC_RSPFL_IMMLOAD; }
+		if((pr0>=0) && (pr0<sctx->vspan_num) && (pr0<64))
+			sctx->vspan_markgbl|=1ULL<<pr0;
 	}
 
 //	if(BGBCC_CCXL_IsRegFloatP(ctx, reg) ||
@@ -6784,7 +6820,7 @@ int BGBCC_JX2C_EmitSyncProlog(
 	ccxl_type tty;
 	int creg, regfl, rcls;
 	u64 cregmask;
-	int i;
+	int i, k;
 
 	sctx->regalc_gbldirty=0;
 	cregmask=0;
@@ -6800,8 +6836,12 @@ int BGBCC_JX2C_EmitSyncProlog(
 //			creg=sctx->qcachereg[i];
 			creg=BGBCC_JX2C_GetVRegRegForIndex(ctx, sctx, reg1, i);
 			
-			if(	BGBCC_CCXL_IsRegGlobalP(ctx, reg1) ||
-				BGBCC_CCXL_IsRegImmP(ctx, reg1))
+//			if(	BGBCC_CCXL_IsRegGlobalP(ctx, reg1) ||
+			if(	(BGBCC_CCXL_IsRegGlobalP(ctx, reg1) &&
+					(sctx->vspan_markgbl&(1ULL<<i))) ||
+//				BGBCC_CCXL_IsRegImmP(ctx, reg1))
+				(BGBCC_CCXL_IsRegImmP(ctx, reg1) &&
+					(sctx->vspan_markimm&(1ULL<<i))))
 			{
 				BGBCC_JX2C_EmitLoadFrameVRegReg(ctx, sctx, reg1, creg);
 
@@ -6827,8 +6867,15 @@ int BGBCC_JX2C_EmitSyncProlog(
 		}
 #endif
 
-		if(	BGBCC_CCXL_IsRegGlobalP(ctx, reg1) ||
-			BGBCC_CCXL_IsRegImmP(ctx, reg1))
+		if(BGBCC_CCXL_IsRegGlobalP(ctx, reg1) &&
+			(sctx->vspan_markgbl&(1ULL<<i)))
+		{
+			BGBCC_JX2C_EmitLoadFrameVRegReg(ctx, sctx, reg1, creg);
+		}
+
+//		if(	BGBCC_CCXL_IsRegGlobalP(ctx, reg1) ||
+//			BGBCC_CCXL_IsRegImmP(ctx, reg1))
+		if(BGBCC_CCXL_IsRegImmP(ctx, reg1))
 		{
 			if(sctx->emit_riscv&0x33)
 			{
@@ -6836,7 +6883,15 @@ int BGBCC_JX2C_EmitSyncProlog(
 					continue;
 			}
 
-			BGBCC_JX2C_EmitLoadFrameVRegReg(ctx, sctx, reg1, creg);
+//			if(sctx->vspan[i]->flag&BGBCC_RSPFL_IMMLOAD)
+			if(sctx->vspan_markimm&(1ULL<<i))
+			{
+				BGBCC_JX2C_EmitLoadFrameVRegReg(ctx, sctx, reg1, creg);
+			}else
+			{
+				if(!sctx->is_simpass)
+					k=-1;
+			}
 		}
 	}
 
