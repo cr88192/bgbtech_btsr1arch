@@ -441,8 +441,15 @@ int BGBCC_JX2C_EmitFrameEpilog(BGBCC_TransState *ctx,
 		BGBCC_JX2_EmitOpImmReg(sctx,
 			BGBCC_SH_NMID_ADD, k, BGBCC_SH_REG_SP);
 
-		BGBCC_JX2_EmitOpReg(sctx,
-			BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
+		if(!(sctx->is_leaf&1))
+		{
+			BGBCC_JX2_EmitOpReg(sctx,
+				BGBCC_SH_NMID_JMP, BGBCC_JX2CC_PSREG_RTSLR);
+		}else
+		{
+			BGBCC_JX2_EmitOpNone(sctx,
+				BGBCC_SH_NMID_RTS);
+		}
 
 		BGBCC_JX2_EmitFlushIndexImmBasic(sctx);
 		BGBCC_JX2C_EmitLabelFlushRegisters(ctx, sctx);
